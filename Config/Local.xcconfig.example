@@ -1,0 +1,26 @@
+// Copy to Config/Local.xcconfig (ignored by Git) and fill in your own values.
+
+// Bundle ID and Apple developer Team ID used for signing. The Google iOS OAuth
+// client must be created for this same Bundle ID.
+DRIVECINEMA_BUNDLE_ID = com.yourname.drivecinema
+DRIVECINEMA_TEAM_ID = YOUR_TEAM_ID
+
+// Google iOS OAuth client (no client secret).
+GOOGLE_CLIENT_ID = YOUR_IOS_CLIENT_ID.apps.googleusercontent.com
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.YOUR_IOS_CLIENT_ID
+
+// Optional: default cloud-download server, host and path only, without https://
+// (xcconfig treats // as a comment). Leave empty to enter it in the app's settings.
+DRIVECINEMA_SERVER =
+// Optional: the server's Google Web OAuth client ID. When empty the app reads it
+// from the server's /v1/config.
+GOOGLE_SERVER_CLIENT_ID =
+
+// Optional: a TorrentClaw-compatible index (host only, no https://). The app ships without
+// one; browsing, source search and next-episode downloads stay off while this is empty.
+TORRENTCLAW_SERVER =
+
+// Optional: preset keys, used until you save a different value in the app's settings.
+// They are built into this app, so only use them for builds you keep to yourself.
+TMDB_ACCESS_TOKEN =
+TORRENTCLAW_API_KEY =

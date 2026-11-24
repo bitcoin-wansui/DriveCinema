@@ -1,0 +1,25 @@
+.DS_Store
+DerivedData/
+.build/
+Config/Local.xcconfig
+Vendor/VLCKit/MobileVLCKit.xcframework/
+*.xcuserstate
+xcuserdata/
+Artifacts/
+Server/.venv/
+Server/.env
+Server/.pytest_cache/
+__pycache__/
+*.pyc
+client_secret*.json
+Vendor/VLCKitMac/VLCKit.xcframework/
+Server/.env
+Server/config/
+AppStore/
+Marketing/
+# Local-only material (personal deployment, release records, dev log)
+Server/public/
+Server/deploy/publish_*.py
+Docs/Validation.md
+*.local.md
+maxuse.xcodeproj/xcshareddata/xcodecloud/

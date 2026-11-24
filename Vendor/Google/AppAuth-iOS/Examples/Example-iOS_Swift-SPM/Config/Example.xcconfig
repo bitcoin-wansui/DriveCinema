@@ -1,0 +1,17 @@
+// This file holds public placeholder defaults for OAuth configuration.
+// Real OAuth client values belong in the sibling, gitignored Config/Example.local.xcconfig,
+// which overrides these defaults via the optional-include directive below.
+
+OIDC_ISSUER = https:/$()/issuer.example.com
+OIDC_CLIENT_ID = YOUR_CLIENT_ID
+OIDC_REDIRECT_URI = com.example.app:/oauth2redirect/example-provider
+OIDC_REDIRECT_URI_SCHEME = com.example.app
+
+// Code signing. Defaults to Automatic with no team. Override in
+// Example.local.xcconfig if you need Manual signing with a specific provisioning profile.
+CODE_SIGN_STYLE = Automatic
+
+// The bundle identifier for the sample app.
+PRODUCT_BUNDLE_IDENTIFIER = net.openid.appauth.SwiftExample
+
+#include? "Example.local.xcconfig"

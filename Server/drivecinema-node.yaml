@@ -1,0 +1,55 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: workload
+version: "0.2.0"
+displayName: DriveCinema download node
+description: >-
+  Transmission and the DriveCinema service code in a sandbox, for running
+  download / Drive upload jobs outside the main server.
+
+# The descriptor's directory (Server/) is the build context, so the image can
+# copy the drivecinema package directly. .dockerignore keeps the rest out.
+dockerfile: deploy/sandbox/node.dockerfile
+
+capabilities:
+  - type: com.docker.sandbox/sbx@1
+
+  # BitTorrent peers listen on arbitrary hosts and ports, and DHT / UDP
+  # trackers need UDP, so the node needs unrestricted egress.
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow: ["**"]
+
+  # Startup hooks run on every boot, including resume after a stop, and do
+  # not depend on an attached session.
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      startup:
+        - command: [/usr/local/bin/drivecinema-node-start]
+          background: true
+          env: [DRIVECINEMA_CONTROL_URL, DRIVECINEMA_NODE_TOKEN]
+          description: Start Transmission, and the node worker when configured
+
+  - type: com.docker.sandbox/resources@1
+    optional: true
+    config: {cpu: 2, memory: 4g}
+
+  - type: com.docker.sandbox/agent-context@1
+    optional: true
+    config: &agent-context
+      filename: AGENTS.md
+      content: |
+        DriveCinema download node. When created with DRIVECINEMA_CONTROL_URL
+        and DRIVECINEMA_NODE_TOKEN, `python -m drivecinema.node` claims jobs
+        from the central service and logs to
+        /home/agent/.local/state/drivecinema/node.log. Transmission runs as
+        the agent user with RPC on 127.0.0.1:9091; credentials are in
+        /home/agent/.config/drivecinema/rpc.env. Downloads go to
+        /home/agent/downloads. The service code is in /opt/drivecinema/app
+        with its virtualenv on PATH. Run `drivecinema-probe` to check
+        egress (TCP, UDP), HTTP throughput and BitTorrent throughput.
+
+  - type: com.docker.sandbox/agent-context@2
+    optional: true
+    config: *agent-context

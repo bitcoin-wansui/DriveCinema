@@ -1,0 +1,788 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 110;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000002 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000003 /* GoogleSignIn */; };
+		A10000000000000000000004 /* MobileVLCKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000005 /* MobileVLCKit */; };
+		C10000000000000000000002 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000003 /* GoogleSignIn */; };
+		C10000000000000000000004 /* VLCKit in Frameworks */ = {isa = PBXBuildFile; productRef = C10000000000000000000005 /* VLCKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B10000000000000000000004 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 305B85A0307A7C3200BE2E9E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 305B85A7307A7C3200BE2E9E;
+			remoteInfo = maxuse;
+		};
+		D10000000000000000000004 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 305B85A0307A7C3200BE2E9E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C10000000000000000000003;
+			remoteInfo = maxuseMac;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		305B85A8307A7C3200BE2E9E /* maxuse.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = maxuse.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000001 /* Config/App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/App.xcconfig; sourceTree = SOURCE_ROOT; };
+		B10000000000000000000001 /* maxuseTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = maxuseTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000000000000000000001 /* DriveCinema.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DriveCinema.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D10000000000000000000001 /* maxuseMacTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = maxuseMacTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		D10000000000000000000012 /* Exceptions for "maxuseTests" folder in "maxuseMacTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				CloudDownloadLayoutTests.swift,
+				DetailLayoutTests.swift,
+				DirectoryArtworkIntegrationTests.swift,
+				PlayerInteractionTests.swift,
+				PosterMatchingLayoutTests.swift,
+			);
+			target = D10000000000000000000003 /* maxuseMacTests */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		305B85AA307A7C3200BE2E9E /* maxuse */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = maxuse;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000002 /* maxuseTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D10000000000000000000012 /* Exceptions for "maxuseTests" folder in "maxuseMacTests" target */,
+			);
+			path = maxuseTests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		305B85A5307A7C3200BE2E9E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				A10000000000000000000002 /* GoogleSignIn in Frameworks */,
+				A10000000000000000000004 /* MobileVLCKit in Frameworks */,
+			);
+		};
+		B10000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		C10000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				C10000000000000000000002 /* GoogleSignIn in Frameworks */,
+				C10000000000000000000004 /* VLCKit in Frameworks */,
+			);
+		};
+		D10000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		305B859F307A7C3200BE2E9E = {
+			isa = PBXGroup;
+			children = (
+				305B85AA307A7C3200BE2E9E /* maxuse */,
+				B10000000000000000000002 /* maxuseTests */,
+				A10000000000000000000001 /* Config/App.xcconfig */,
+				305B85A9307A7C3200BE2E9E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		305B85A9307A7C3200BE2E9E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				305B85A8307A7C3200BE2E9E /* maxuse.app */,
+				C10000000000000000000001 /* DriveCinema.app */,
+				D10000000000000000000001 /* maxuseMacTests.xctest */,
+				B10000000000000000000001 /* maxuseTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		305B85A7307A7C3200BE2E9E /* maxuse */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 305B85B3307A7C3300BE2E9E /* Build configuration list for PBXNativeTarget "maxuse" */;
+			buildPhases = (
+				305B85A4307A7C3200BE2E9E /* Sources */,
+				305B85A5307A7C3200BE2E9E /* Frameworks */,
+				305B85A6307A7C3200BE2E9E /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				305B85AA307A7C3200BE2E9E /* maxuse */,
+			);
+			name = maxuse;
+			packageProductDependencies = (
+				A10000000000000000000003 /* GoogleSignIn */,
+				A10000000000000000000005 /* MobileVLCKit */,
+			);
+			productName = maxuse;
+			productReference = 305B85A8307A7C3200BE2E9E /* maxuse.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B10000000000000000000003 /* maxuseTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000000000000000000006 /* Build configuration list for PBXNativeTarget "maxuseTests" */;
+			buildPhases = (
+				B10000000000000000000007 /* Sources */,
+				B10000000000000000000008 /* Frameworks */,
+				B10000000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B10000000000000000000005 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000002 /* maxuseTests */,
+			);
+			name = maxuseTests;
+			productName = maxuseTests;
+			productReference = B10000000000000000000001 /* maxuseTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		C10000000000000000000003 /* maxuseMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C10000000000000000000006 /* Build configuration list for PBXNativeTarget "maxuseMac" */;
+			buildPhases = (
+				C10000000000000000000007 /* Sources */,
+				C10000000000000000000008 /* Frameworks */,
+				C10000000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				305B85AA307A7C3200BE2E9E /* maxuse */,
+			);
+			name = maxuseMac;
+			packageProductDependencies = (
+				A10000000000000000000003 /* GoogleSignIn */,
+				C10000000000000000000005 /* VLCKit */,
+			);
+			productName = DriveCinema;
+			productReference = C10000000000000000000001 /* DriveCinema.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D10000000000000000000003 /* maxuseMacTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D10000000000000000000006 /* Build configuration list for PBXNativeTarget "maxuseMacTests" */;
+			buildPhases = (
+				D10000000000000000000007 /* Sources */,
+				D10000000000000000000008 /* Frameworks */,
+				D10000000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D10000000000000000000005 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000002 /* maxuseTests */,
+			);
+			name = maxuseMacTests;
+			productName = maxuseMacTests;
+			productReference = D10000000000000000000001 /* maxuseMacTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		305B85A0307A7C3200BE2E9E /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					305B85A7307A7C3200BE2E9E = {
+						CreatedOnToolsVersion = 27.0;
+					};
+				};
+			};
+			buildConfigurationList = 305B85A3307A7C3200BE2E9E /* Build configuration list for PBXProject "maxuse" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 305B859F307A7C3200BE2E9E;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A10000000000000000000006 /* XCLocalSwiftPackageReference "Vendor/Google/GoogleSignIn-iOS" */,
+				A10000000000000000000007 /* XCLocalSwiftPackageReference "Vendor/VLCKit" */,
+				C10000000000000000000012 /* XCLocalSwiftPackageReference "Vendor/VLCKitMac" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 305B85A9307A7C3200BE2E9E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				305B85A7307A7C3200BE2E9E /* maxuse */,
+				C10000000000000000000003 /* maxuseMac */,
+				D10000000000000000000003 /* maxuseMacTests */,
+				B10000000000000000000003 /* maxuseTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		305B85A6307A7C3200BE2E9E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		B10000000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		C10000000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		D10000000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		305B85A4307A7C3200BE2E9E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		B10000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		C10000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		D10000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B10000000000000000000005 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 305B85A7307A7C3200BE2E9E /* maxuse */;
+			targetProxy = B10000000000000000000004 /* PBXContainerItemProxy */;
+		};
+		D10000000000000000000005 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C10000000000000000000003 /* maxuseMac */;
+			targetProxy = D10000000000000000000004 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		305B85B1307A7C3300BE2E9E /* Debug configuration for PBXProject "maxuse" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "$(DRIVECINEMA_TEAM_ID)";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		305B85B2307A7C3300BE2E9E /* Release configuration for PBXProject "maxuse" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "$(DRIVECINEMA_TEAM_ID)";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		305B85B4307A7C3300BE2E9E /* Debug configuration for PBXNativeTarget "maxuse" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000001 /* Config/App.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 10;
+				DEVELOPMENT_TEAM = "$(DRIVECINEMA_TEAM_ID)";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = DriveCinema;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-lc++",
+					"-lxml2",
+					"-lz",
+					"-lbz2",
+					"-liconv",
+					"-framework",
+					QuartzCore,
+					"-framework",
+					CoreText,
+					"-framework",
+					AVFoundation,
+					"-framework",
+					Security,
+					"-framework",
+					CFNetwork,
+					"-framework",
+					AudioToolbox,
+					"-framework",
+					OpenGLES,
+					"-framework",
+					CoreGraphics,
+					"-framework",
+					VideoToolbox,
+					"-framework",
+					CoreMedia,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DRIVECINEMA_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = maxuse/Playback/FrameCaptureBridge.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		305B85B5307A7C3300BE2E9E /* Release configuration for PBXNativeTarget "maxuse" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000001 /* Config/App.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 10;
+				DEVELOPMENT_TEAM = "$(DRIVECINEMA_TEAM_ID)";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = DriveCinema;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-lc++",
+					"-lxml2",
+					"-lz",
+					"-lbz2",
+					"-liconv",
+					"-framework",
+					QuartzCore,
+					"-framework",
+					CoreText,
+					"-framework",
+					AVFoundation,
+					"-framework",
+					Security,
+					"-framework",
+					CFNetwork,
+					"-framework",
+					AudioToolbox,
+					"-framework",
+					OpenGLES,
+					"-framework",
+					CoreGraphics,
+					"-framework",
+					VideoToolbox,
+					"-framework",
+					CoreMedia,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DRIVECINEMA_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = maxuse/Playback/FrameCaptureBridge.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B10000000000000000000010 /* Debug configuration for PBXNativeTarget "maxuseTests" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000001 /* Config/App.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "$(DRIVECINEMA_TEAM_ID)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DRIVECINEMA_BUNDLE_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/maxuse.app/maxuse";
+			};
+			name = Debug;
+		};
+		B10000000000000000000011 /* Release configuration for PBXNativeTarget "maxuseTests" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000001 /* Config/App.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "$(DRIVECINEMA_TEAM_ID)";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DRIVECINEMA_BUNDLE_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/maxuse.app/maxuse";
+			};
+			name = Release;
+		};
+		C10000000000000000000010 /* Debug configuration for PBXNativeTarget "maxuseMac" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000001 /* Config/App.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Mac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(DRIVECINEMA_TEAM_ID)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = DriveCinema;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-liconv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DRIVECINEMA_BUNDLE_ID)";
+				PRODUCT_MODULE_NAME = maxuseMac;
+				PRODUCT_NAME = DriveCinema;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = maxuse/Playback/FrameCaptureBridge.h;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C10000000000000000000011 /* Release configuration for PBXNativeTarget "maxuseMac" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000001 /* Config/App.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Mac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(DRIVECINEMA_TEAM_ID)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = DriveCinema;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+					"-liconv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DRIVECINEMA_BUNDLE_ID)";
+				PRODUCT_MODULE_NAME = maxuseMac;
+				PRODUCT_NAME = DriveCinema;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = maxuse/Playback/FrameCaptureBridge.h;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		D10000000000000000000010 /* Debug configuration for PBXNativeTarget "maxuseMacTests" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000001 /* Config/App.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "$(DRIVECINEMA_TEAM_ID)";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DRIVECINEMA_BUNDLE_ID).mac-tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DriveCinema.app/Contents/MacOS/DriveCinema";
+			};
+			name = Debug;
+		};
+		D10000000000000000000011 /* Release configuration for PBXNativeTarget "maxuseMacTests" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000001 /* Config/App.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "$(DRIVECINEMA_TEAM_ID)";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(DRIVECINEMA_BUNDLE_ID).mac-tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DriveCinema.app/Contents/MacOS/DriveCinema";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		305B85A3307A7C3200BE2E9E /* Build configuration list for PBXProject "maxuse" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				305B85B1307A7C3300BE2E9E /* Debug configuration for PBXProject "maxuse" */,
+				305B85B2307A7C3300BE2E9E /* Release configuration for PBXProject "maxuse" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		305B85B3307A7C3300BE2E9E /* Build configuration list for PBXNativeTarget "maxuse" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				305B85B4307A7C3300BE2E9E /* Debug configuration for PBXNativeTarget "maxuse" */,
+				305B85B5307A7C3300BE2E9E /* Release configuration for PBXNativeTarget "maxuse" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		B10000000000000000000006 /* Build configuration list for PBXNativeTarget "maxuseTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10000000000000000000010 /* Debug configuration for PBXNativeTarget "maxuseTests" */,
+				B10000000000000000000011 /* Release configuration for PBXNativeTarget "maxuseTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		C10000000000000000000006 /* Build configuration list for PBXNativeTarget "maxuseMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C10000000000000000000010 /* Debug configuration for PBXNativeTarget "maxuseMac" */,
+				C10000000000000000000011 /* Release configuration for PBXNativeTarget "maxuseMac" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		D10000000000000000000006 /* Build configuration list for PBXNativeTarget "maxuseMacTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D10000000000000000000010 /* Debug configuration for PBXNativeTarget "maxuseMacTests" */,
+				D10000000000000000000011 /* Release configuration for PBXNativeTarget "maxuseMacTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A10000000000000000000006 /* XCLocalSwiftPackageReference "Vendor/Google/GoogleSignIn-iOS" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "Vendor/Google/GoogleSignIn-iOS";
+		};
+		A10000000000000000000007 /* XCLocalSwiftPackageReference "Vendor/VLCKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/VLCKit;
+		};
+		C10000000000000000000012 /* XCLocalSwiftPackageReference "Vendor/VLCKitMac" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/VLCKitMac;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000003 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000006 /* XCLocalSwiftPackageReference "Vendor/Google/GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+		A10000000000000000000005 /* MobileVLCKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000007 /* XCLocalSwiftPackageReference "Vendor/VLCKit" */;
+			productName = MobileVLCKit;
+		};
+		C10000000000000000000005 /* VLCKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C10000000000000000000012 /* XCLocalSwiftPackageReference "Vendor/VLCKitMac" */;
+			productName = VLCKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 305B85A0307A7C3200BE2E9E /* Project object */;
+	validationLevel = 1;
+}

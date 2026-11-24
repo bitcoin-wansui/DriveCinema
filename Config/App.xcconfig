@@ -1,0 +1,12 @@
+// Defaults for a fresh clone. Put your own values in Config/Local.xcconfig
+// (copied from Local.xcconfig.example, never committed).
+DRIVECINEMA_BUNDLE_ID = com.example.drivecinema
+DRIVECINEMA_TEAM_ID =
+GOOGLE_CLIENT_ID = UNCONFIGURED.apps.googleusercontent.com
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.UNCONFIGURED
+GOOGLE_SERVER_CLIENT_ID =
+DRIVECINEMA_SERVER =
+TMDB_ACCESS_TOKEN =
+TORRENTCLAW_SERVER =
+TORRENTCLAW_API_KEY =
+#include? "Local.xcconfig"

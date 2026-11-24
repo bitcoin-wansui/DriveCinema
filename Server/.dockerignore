@@ -1,0 +1,8 @@
+# Build context for the drivecinema-node sandbox kit.
+*
+!requirements.txt
+!drivecinema/
+!deploy/sandbox/
+**/__pycache__
+!drivecinema-node.yaml
+!docker/

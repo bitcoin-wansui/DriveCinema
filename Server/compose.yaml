@@ -1,0 +1,69 @@
+# DriveCinema cloud downloads: Transmission + API/worker (+ Caddy for HTTPS).
+#   ./setup.sh dc.example.com     # once: writes .env
+#   put the Google Web OAuth client JSON at config/google-web-client.json
+#   docker compose up -d
+# See README.md in this directory.
+name: drivecinema
+
+services:
+  transmission:
+    image: lscr.io/linuxserver/transmission:latest
+    restart: unless-stopped
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: ${TZ:-Asia/Shanghai}
+      USER: drivecinema
+      PASS: ${TRANSMISSION_RPC_PASSWORD:?run ./setup.sh first}
+      PEERPORT: ${PEER_PORT:-51413}
+    volumes:
+      - transmission-config:/config
+      - downloads:/downloads
+      - ./docker/transmission-init.sh:/custom-cont-init.d/50-drivecinema:ro
+    ports:
+      # BitTorrent peers. RPC (9091) stays on the internal network.
+      - "${PEER_PORT:-51413}:${PEER_PORT:-51413}"
+      - "${PEER_PORT:-51413}:${PEER_PORT:-51413}/udp"
+
+  api:
+    build: .
+    image: drivecinema-server:local
+    restart: unless-stopped
+    depends_on: [transmission]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TRANSMISSION_RPC_URL: http://transmission:9091/transmission/rpc
+      TRANSMISSION_RPC_USER: drivecinema
+      TRANSMISSION_RPC_PASSWORD: ${TRANSMISSION_RPC_PASSWORD:?run ./setup.sh first}
+      QUOTA_TIMEZONE: ${TZ:-Asia/Shanghai}
+    volumes:
+      - data:/data
+      - downloads:/downloads
+      - ./config:/config:ro
+    ports:
+      # For a reverse proxy or tunnel on this host; Caddy below reaches the API directly.
+      - "127.0.0.1:${API_PORT:-9191}:9191"
+
+  caddy:
+    # Enabled by COMPOSE_PROFILES=https in .env (setup.sh does this when given a domain).
+    profiles: [https]
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api]
+    command: caddy reverse-proxy --from ${DRIVECINEMA_DOMAIN:-localhost} --to api:9191
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  data:
+  downloads:
+  transmission-config:
+  caddy-data:
+  caddy-config:

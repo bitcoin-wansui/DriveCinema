@@ -1,0 +1,7 @@
+{
+  "name": "MobileVLCKit",
+  "version": "3.7.4",
+  "url": "https://download.videolan.org/pub/cocoapods/prod/MobileVLCKit-3.0-20260922-1512.tar.xz",
+  "sha256": "c649c4c47bd065b3a5511746361b5a9066a34033f2df9cbc9454409c0f363b52",
+  "spec": "https://raw.githubusercontent.com/CocoaPods/Specs/master/Specs/b/f/7/MobileVLCKit/3.7.4/MobileVLCKit.podspec.json"
+}

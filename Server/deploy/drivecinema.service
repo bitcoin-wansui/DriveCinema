@@ -1,0 +1,24 @@
+[Unit]
+Description=DriveCinema task API and Drive upload service
+After=network-online.target docker.service transmission-daemon.service
+Wants=network-online.target transmission-daemon.service
+
+[Service]
+User=drivecinema
+Group=drivecinema
+SupplementaryGroups=debian-transmission
+WorkingDirectory=/opt/drivecinema/app
+EnvironmentFile=/etc/drivecinema.env
+ExecStart=/opt/drivecinema/venv/bin/python -m uvicorn drivecinema.api:app_factory --factory --host ${DRIVECINEMA_BIND_ADDRESS} --port 9191 --no-access-log
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0007
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+ReadWritePaths=/var/lib/drivecinema /srv/pt/downloads/drivecinema
+
+[Install]
+WantedBy=multi-user.target
