@@ -54,8 +54,7 @@ import OSLog
     private var lastObservedTime: Int32 = -1
     private var pendingSeek: Double?
     private var rateSamples: [(time: Date, bytes: Int64)] = []
-    private var bufferAnchor: (run: Int, time: Double)?
-    private var seekAnchor: (time: Double, at: Date)?
+    private var bufferedMark = BufferedPlaybackMark()
     private var redraw: Task<Void, Never>?
     private var openedAt: Date?
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "DriveCinema", category: "Playback")
@@ -115,7 +114,7 @@ import OSLog
         subtitleRestored = false
         subtitlePreference = subtitleStore?.load()
         subtitleDelay = subtitlePreference?.delay ?? 0
-        rateSamples = []; downloadRate = nil; bufferedPosition = nil; bufferAnchor = nil; seekAnchor = nil
+        rateSamples = []; downloadRate = nil; bufferedPosition = nil; bufferedMark.reset()
         lastTimeAdvance = .now; lastObservedTime = -1
         position = resume; duration = 0; state = .loading
         failureMessage = nil; videoSize = .zero; openedAt = .now
@@ -159,12 +158,20 @@ import OSLog
         if playbackRequested { pause() }
         else { activateAudioSession(); pausedByUser = false; player.play(); player.rate = rate; activeStream?.resumeReadAheadIfNeeded(); update() }
     }
+    #if os(iOS)
+    /// Activating and deactivating the session block until the audio route is set up or torn down.
+    /// Deactivation runs off the main thread; activation waits here for a pending one to finish first.
+    private static let audioSession = DispatchQueue(label: "DriveCinema.audioSession", qos: .userInitiated)
+    #endif
     private func activateAudioSession() {
         #if os(iOS)
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        Self.audioSession.sync {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
         #endif
     }
+    func mute() { player.audio?.isMuted = true }
     func pause() { pausedByUser = true; player.pause(); activeStream?.resumeReadAheadIfNeeded(); update(); saveProgress() }
     /// VLC does not redraw while paused, so after a rotation the last frame stays stretched to the
     /// old layout. Stepping one frame once the new size settles renders it again at the right aspect.
@@ -181,7 +188,7 @@ import OSLog
         let value = max(0, min(seconds, duration))
         player.time = VLCTime(int: Int32(min(value * 1000, Double(Int32.max))))
         pendingSeek = value
-        seekAnchor = (value, .now)
+        bufferedMark.seeked(to: value)
         lastTimeAdvance = .now
         position = value
         activeStream?.resumeReadAheadIfNeeded()
@@ -270,9 +277,9 @@ import OSLog
         player.stop(); player.drawable = nil; pendingSeek = nil
         pausedByUser = false
         openedAt = nil
-        rateSamples = []; downloadRate = nil; bufferedPosition = nil; bufferAnchor = nil; seekAnchor = nil
+        rateSamples = []; downloadRate = nil; bufferedPosition = nil; bufferedMark.reset()
         #if os(iOS)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        Self.audioSession.async { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
         #endif
         if let aspectStorage { free(aspectStorage); self.aspectStorage = nil }
         state = .idle
@@ -342,7 +349,7 @@ import OSLog
         }
         if resumeApplied {
             if [.loading, .buffering, .playing, .paused].contains(state) {
-                if resumeAt <= 0 || seekAnchor == nil || Date().timeIntervalSince(seekAnchor!.at) > 0.5 {
+                if resumeAt <= 0 || (bufferedMark.secondsSinceSeek() ?? .infinity) > 0.5 {
                     activeStream?.setReadAheadEnabled(true)
                 }
             } else {
@@ -373,29 +380,9 @@ import OSLog
     }
     private func sampleStream() {
         guard let activeStream else { assign(\.downloadRate, nil); assign(\.bufferedPosition, nil); return }
-        // A run starts where VLC last seeked, which is where playback then resumed. Its downloaded bytes,
-        // at the file's average bitrate, say how far past that point the data reaches. Mapping absolute
-        // byte offsets to time instead drifts by minutes in variable-bitrate files.
-        let run = activeStream.currentRun
-        if bufferAnchor?.run != run.id {
-            bufferAnchor = (run.id, seekAnchor?.time ?? position); seekAnchor = nil
-        } else if let seekAnchor, Date().timeIntervalSince(seekAnchor.at) > 3 {
-            // VLC served a short skip from its own buffer without moving the reader; the run still applies.
-            self.seekAnchor = nil
-        }
-        if seekAnchor != nil {
-            // Until VLC is seen to move the reader or not, the run's start time is unknown. A skip that
-            // stays inside what was buffered loses nothing, so the mark stays; one past it has none yet.
-            if let shown = bufferedPosition, shown <= position { assign(\.bufferedPosition, nil) }
-        } else if let anchor = bufferAnchor, duration > 0, activeStream.byteCount > 0, resumeApplied {
-            let end: Double
-            if activeStream.isCurrentRunBufferedToEnd {
-                end = duration
-            } else {
-                end = min(duration, anchor.time + Double(run.bytes) / (Double(activeStream.byteCount) / duration))
-            }
-            assign(\.bufferedPosition, end > position ? end : nil)
-        } else { assign(\.bufferedPosition, nil) }
+        let end = bufferedMark.end(run: activeStream.currentRun, bufferedToEnd: activeStream.isCurrentRunBufferedToEnd,
+                                   position: position, duration: duration, byteCount: activeStream.byteCount)
+        assign(\.bufferedPosition, resumeApplied ? end : nil)
         let now = Date(), bytes = activeStream.downloadedBytes
         // Drive reads arrive in 1 MiB blocks, so average over a few seconds instead of per poll.
         rateSamples = rateSamples.filter { now.timeIntervalSince($0.time) <= 4 && $0.bytes <= bytes } + [(now, bytes)]

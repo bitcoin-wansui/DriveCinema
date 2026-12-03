@@ -8,6 +8,10 @@ import SwiftData
 #endif
 
 @MainActor final class UnifiedLoginTests: XCTestCase {
+    func testConnectingDriveAsksOnlyForReadAccess() {
+        XCTAssertEqual(GoogleAuthService.contentScopes, [GoogleAuthService.driveScope])
+    }
+
     private let endpoint = "https://unified-login-fixture.example/drivecinema"
     private func model(defaultServerClientID: String? = nil, cacheDirectory: URL? = nil) -> CloudDownloadModel {
         let config = URLSessionConfiguration.ephemeral
@@ -53,7 +57,6 @@ import SwiftData
         return "cloud-download.session." + digest
     }
     func testOptionalDownloadsAcceptRequiredScopesAndRestoreWithoutAnotherConsentFlow() async throws {
-        XCTAssertEqual(GoogleAuthService.contentScopes, [GoogleAuthService.driveScope])
         XCTAssertEqual(Set(GoogleAuthService.cloudDownloadScopes), [GoogleAuthService.driveScope, GoogleAuthService.driveWriteScope])
         XCTAssertTrue(GoogleAuthService.hasCloudDownloadPermissions([GoogleAuthService.driveScope, GoogleAuthService.driveWriteScope]))
         XCTAssertTrue(GoogleAuthService.hasCloudDownloadPermissions([GoogleAuthService.driveSharingScope]))
@@ -140,7 +143,6 @@ import SwiftData
     }
 
     func testBuiltInServiceOpensGoogleBeforeAnyBackendRequestAndDoesNotReplayCode() async throws {
-        try XCTSkipIf(CloudDownloadClient.defaultBaseURL.isEmpty, "No built-in server: DRIVECINEMA_SERVER is empty in Config/Local.xcconfig")
         XCTAssertTrue((Bundle.main.object(forInfoDictionaryKey: "GIDServerClientID") as? String)?.hasSuffix(".apps.googleusercontent.com") == true)
         let auth = LoginAuthorizerFixture(identity: "offline-backend-fixture")
         var requests = 0
@@ -181,7 +183,6 @@ import SwiftData
     }
 
     func testBuiltInServiceExchangesCodeThenRefreshesConfigurationAndJobs() async throws {
-        try XCTSkipIf(CloudDownloadClient.defaultBaseURL.isEmpty, "No built-in server: DRIVECINEMA_SERVER is empty in Config/Local.xcconfig")
         let account = "built-in-login-" + UUID().uuidString
         defer { try? KeychainStore.write("", key: sessionKey(account, endpoint: CloudDownloadClient.defaultBaseURL)) }
         let auth = LoginAuthorizerFixture(identity: account)
@@ -207,7 +208,6 @@ import SwiftData
     }
 
     func testGoogleTransportFailureIdentifiesGoogleAndPreservesCancellation() async throws {
-        try XCTSkipIf(CloudDownloadClient.defaultBaseURL.isEmpty, "No built-in server: DRIVECINEMA_SERVER is empty in Config/Local.xcconfig")
         let auth = LoginAuthorizerFixture(identity: "google-error-fixture")
         auth.failure = NSError(domain: "GoogleFixture", code: -1, userInfo: [NSUnderlyingErrorKey: URLError(.networkConnectionLost)])
         LoginFixtureProtocol.handler = { _ in XCTFail("Google failure must not contact backend"); return (500, "") }

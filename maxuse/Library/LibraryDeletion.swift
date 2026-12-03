@@ -20,17 +20,15 @@ struct LibraryDeletionPlan {
     let title: String
     let isSeries: Bool
     let account: String
-    let seriesID: String?
     let videos: [IndexedFile]
     let subtitles: [IndexedFile]
-    let jobs: [CloudDownloadJob]
     let parents: Set<String>
+    let seriesID: String?
+    let jobs: [CloudDownloadJob]
     let submittedHashes: Set<String>
 
     var files: [IndexedFile] { videos + subtitles }
     var totalBytes: Int64 { files.compactMap(\.driveFile?.byteCount).reduce(0, +) }
-    /// Folders the downloads created; trashed too once nothing playable is left in them.
-    var downloadFolders: Set<String> { Set(jobs.compactMap(\.driveFolderID)) }
 
     /// What will happen, for the confirmation shown before deleting.
     var summary: String {
@@ -45,6 +43,9 @@ struct LibraryDeletionPlan {
         let value = name as NSString
         return value.pathExtension.isEmpty ? name : value.deletingPathExtension
     }
+
+    /// Folders the downloads created; trashed too once nothing playable is left in them.
+    var downloadFolders: Set<String> { Set(jobs.compactMap(\.driveFolderID)) }
 
     static func matchingJobs(in jobs: [CloudDownloadJob], parents: Set<String>, submittedHashes: Set<String>) -> [CloudDownloadJob] {
         jobs.filter { job in
@@ -69,9 +70,14 @@ struct LibraryDeletionPlan {
         title = entry.title
         isSeries = entry.isSeries
         seriesID = entry.isSeries ? EpisodeUpdateModel.seriesID(for: entry) : nil
+        subtitles = Self.subtitles(of: videos, in: allFiles, account: account)
+        jobs = Self.matchingJobs(in: downloads.jobs, parents: parents, submittedHashes: normalizedHashes)
+    }
+
+    private static func subtitles(of videos: [IndexedFile], in allFiles: [IndexedFile], account: String) -> [IndexedFile] {
         // A subtitle belongs to a video when it sits next to it and is named after it
         // ("Movie.srt", "Movie.zh.srt"), not merely sharing a prefix ("Up" and "Upgrade.srt").
-        subtitles = allFiles.filter { file in
+        allFiles.filter { file in
             guard file.accountID == account, file.isSubtitle, !file.missing,
                   let subParent = file.driveFile?.parents?.first else { return false }
             let subBase = Self.baseName(file.name).lowercased()
@@ -81,7 +87,6 @@ struct LibraryDeletionPlan {
                 return subBase == videoBase || subBase.hasPrefix(videoBase + ".")
             }
         }
-        jobs = Self.matchingJobs(in: downloads.jobs, parents: parents, submittedHashes: normalizedHashes)
     }
 }
 
@@ -296,9 +301,9 @@ extension AppModel {
                     try? await drive.trash(id: folder)
                 }
             }
+            let allParents = initialParents.union(downloadFolders)
 
             if !succeeded.isEmpty {
-                let allParents = initialParents.union(downloadFolders)
                 await Task { @MainActor [weak self] in
                     guard let self else { return }
                     for file in succeeded {

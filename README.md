@@ -16,6 +16,15 @@ DriveCinema 是播放器和下载工具，**不提供、也不内置任何影视
 
 ![Mac 版播放 Google Drive 里的视频](Docs/images/mac-drive-playback.jpg)
 
+## 安装
+
+两种方式任选：
+
+- **直接安装**：到 [Releases](https://github.com/bitcoin-wansui/DriveCinema/releases) 下载 iPhone / iPad 的 `.ipa`（未签名，用 Sideloadly、AltStore 等工具自己签名安装）或 Mac 的 `.dmg`（已签名公证）。安装包使用作者的 Google 应用，不需要自己配置 Google Cloud。步骤和限制见 [Docs/Install.md](Docs/Install.md)。
+- **自己编译**：用你自己的 Google 应用，所有功能都可用，包括连接自己部署的云端下载服务。按下面的「快速开始」操作，Google 部分详见 [Docs/GoogleCloud.md](Docs/GoogleCloud.md)。
+
+Android 版正在开发。
+
 ## 功能
 
 | | |
@@ -54,7 +63,7 @@ iPhone / Mac App ──(Google 授权，直接读写)──▶ 你的 Google Dri
 
 ### 1. 配置 Google Cloud
 
-DriveCinema 用你自己的 Google Cloud 项目访问 Drive，不经过开发者的服务器。
+DriveCinema 用你自己的 Google Cloud 项目访问 Drive，不经过开发者的服务器。下面是简要步骤，每一步的截图位置、权限说明和常见报错见 [Docs/GoogleCloud.md](Docs/GoogleCloud.md)。
 
 1. 在 [Google Cloud 控制台](https://console.cloud.google.com/) 新建项目，在 API Library 启用 **Google Drive API**。
 2. **Google Auth Platform → Branding / Audience**：填写应用名称和邮箱，用户类型选 External，状态保持 Testing，把要使用的 Google 账号加进 **Test users**。
@@ -149,8 +158,17 @@ xcodebuild test -project maxuse.xcodeproj -scheme maxuseMac \
 
 iOS 模拟器测试需要签名（填好 `DRIVECINEMA_TEAM_ID`），否则读写 Keychain 的用例会报 -34018。各功能的实现方式和已知限制见 [Docs/Details.md](Docs/Details.md)。
 
+打包发布用的安装包（未签名 IPA、签名并公证的 Mac dmg，输出到 `Artifacts/release/`）：
+
+```sh
+python3 Scripts/package_release.py ios
+python3 Scripts/package_release.py mac --notary-profile <notarytool 配置名>
+```
+
+脚本使用 `Config/Local.xcconfig` 里的 Google 客户端，并清空云端下载服务器、片源索引和所有预设 Key，安装包里不会带上个人配置。
+
 ## 许可
 
-本项目代码以 [MIT](LICENSE) 许可发布。依赖保留各自的许可：VLCKit / MobileVLCKit 为 LGPL 2.1（由脚本下载，不随仓库分发），Google Sign-In 及其依赖为 Apache 2.0（`Vendor/Google`）。
+本项目代码以 [MIT](LICENSE) 许可发布。依赖保留各自的许可：VLCKit / MobileVLCKit 为 LGPL 2.1（由脚本下载，不随仓库分发；安装包里以动态库形式附带），Google Sign-In 及其依赖为 Apache 2.0（`Vendor/Google`）。
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.

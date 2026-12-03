@@ -217,8 +217,8 @@ struct MediaDetailView: View {
             if let deletion { Button("删除", role: .destructive) { delete(deletion) } }
         } message: { Text(deletionMessage) }
         .sheet(isPresented: $matching) { MetadataMatchView(files: entry.files) }
-        .sheet(isPresented: $updatingEpisodes) { EpisodeUpdateView(entry: entry, initialSeason: season) }
         .sheet(isPresented: $fileInfo) { FileInfoView(file: selected) }
+        .sheet(isPresented: $updatingEpisodes) { EpisodeUpdateView(entry: entry, initialSeason: season) }
         .task(id: selected.accountID) {
             if app.cloudDownloads.session != nil && app.cloudDownloads.jobs.isEmpty {
                 await app.cloudDownloads.refresh()

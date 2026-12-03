@@ -58,7 +58,9 @@ import Combine
             let remote = try await store.load()
             guard auth.accountID == account else { return }
             var (local, files) = try snapshot(account: account, context: context)
-            if let remote { local.settings.keepLegacyAIFields(of: remote.settings) }
+            if let remote {
+                local.settings.keepLegacyAIFields(of: remote.settings)
+            }
             let merged = SyncSnapshot.merged(local: local, remote: remote)
             try apply(merged, local: local, files: files, context: context)
             // Never write one account's state into another account's folder after a switch.
@@ -128,6 +130,7 @@ import Combine
         let defaults = UserDefaults.standard
         let endpoint = settings.cloudDownloadBaseURL
         if endpoint.isEmpty { defaults.removeObject(forKey: "cloudDownload.baseURL") } else { defaults.set(endpoint, forKey: "cloudDownload.baseURL") }
+        _ = CloudDownloadClient.endpoint(in: defaults)
         defaults.set(settings.updatedAt, forKey: settingsUpdatedKey)
     }
 }

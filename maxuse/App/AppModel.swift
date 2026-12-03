@@ -99,14 +99,17 @@ import Combine
     private var posterRescanRequested = false
     private var cloudDownloadMonitor: Task<Void, Never>?
 
-    init(tmdb: TMDBClient = TMDBClient(), demo: Bool = false, artwork: DriveArtworkLoader? = nil, offlineCache: OfflineMediaCache? = nil, episodeUpdates: EpisodeUpdateModel? = nil) {
+    /// `session` carries this model's web-service requests (TMDB, the source index and the cloud
+    /// downloads); the demo always uses its own offline session instead.
+    init(session: URLSession? = nil, demo: Bool = false, artwork: DriveArtworkLoader? = nil, offlineCache: OfflineMediaCache? = nil) {
         isDemo = demo
         let services = demo ? DemoServices() : nil
         demoServices = services
         if demo { auth.signInForDemo() }
-        self.tmdb = services.map { TMDBClient(session: $0.session) } ?? tmdb
-        cloudDownloads = CloudDownloadModel(session: services?.session, cacheDirectory: demo ? nil : CloudDownloadModel.defaultCacheDirectory, demo: demo)
-        self.episodeUpdates = episodeUpdates ?? EpisodeUpdateModel(session: services?.session, defaults: services?.defaults ?? .standard, demo: demo)
+        let network = services?.session ?? session
+        tmdb = TMDBClient(session: network ?? .shared)
+        cloudDownloads = CloudDownloadModel(session: network, cacheDirectory: demo ? nil : CloudDownloadModel.defaultCacheDirectory, demo: demo)
+        episodeUpdates = EpisodeUpdateModel(session: network, defaults: services?.defaults ?? .standard, demo: demo)
         drive = DriveClient(tokens: demo ? DemoAccessTokens() : auth, session: services?.session,
                             directoryCache: DriveDirectoryCache(directory: demo ? nil : DriveDirectoryCache.defaultDirectory))
         auth.registerSharedDirectoryCache(drive.directoryCache)
@@ -120,21 +123,18 @@ import Combine
         sync.app = self
         auth.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &observers)
         cloudDownloads.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &observers)
-        self.episodeUpdates.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &observers)
+        episodeUpdates.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &observers)
         sync.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &observers)
         offlineDownloads.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &observers)
         auth.$accountID.removeDuplicates().dropFirst().sink { [weak self] account in
             self?.offlineDownloads.cancelAll()
-            if let self, let account {
-                let endpoint = self.isDemo ? DemoServices.endpoint : (self.preferences.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL)
-                self.cloudDownloads.restore(account: account, endpoint: endpoint)
-            }
+            if let self, let account { self.restoreCloudDownloads(account: account) }
         }.store(in: &observers)
-        if !demo { Self.removeLegacyAISettings() }
-        if let account = auth.accountID {
-            let endpoint = demo ? DemoServices.endpoint : (preferences.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL)
-            cloudDownloads.restore(account: account, endpoint: endpoint)
+        if !demo {
+            _ = CloudDownloadClient.endpoint(in: preferences)
+            Self.removeLegacyAISettings()
         }
+        if let account = auth.accountID { restoreCloudDownloads(account: account) }
     }
 
     func login() {
@@ -147,6 +147,10 @@ import Combine
         }
     }
 
+    private func restoreCloudDownloads(account: String?) {
+        cloudDownloads.restore(account: account, endpoint: isDemo ? DemoServices.endpoint : CloudDownloadClient.endpoint(in: preferences))
+    }
+
     /// Separately opt into the optional service that uploads downloads to the user's Drive.
     func connectCloudDownloads() {
         connectCloudDownloads(force: false)
@@ -154,7 +158,7 @@ import Combine
 
     func connectCloudDownloads(force: Bool) {
         guard !isDemo, !cloudDownloads.busy, !auth.isRestoring, !auth.isConnecting else { return }
-        let endpoint = preferences.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL
+        let endpoint = CloudDownloadClient.endpoint(in: preferences)
         cloudDownloads.restore(account: auth.accountID, endpoint: endpoint)
         if !force, cloudDownloads.session != nil {
             Task { await cloudDownloads.refresh() }
@@ -220,7 +224,7 @@ import Combine
     }
 
     func signOut() {
-        cloudDownloadMonitor?.cancel(); cloudDownloadMonitor = nil
+        cloudDownloadMonitor?.cancel(); cloudDownloadMonitor = nil; downloadIndexRetries.removeAll()
         offlineDownloads.cancelAll()
         playingFile = nil
         cancelPosterMatching()
@@ -229,19 +233,36 @@ import Combine
         scanJobs.values.forEach { $0.cancel() }; scanJobs.removeAll(); scanningRoots.removeAll(); scanProgress.removeAll()
         deletionTasks.values.forEach { $0.cancel() }; deletionTasks.removeAll(); inFlightDeletions.removeAll()
         auth.signOut()
-        cloudDownloads.restore(account: nil, endpoint: preferences.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL)
+        cloudDownloads.restore(account: nil, endpoint: CloudDownloadClient.endpoint(in: preferences))
         cloudDownloads.clearCache()
         Task { await mediaSource.clear(); await drive.directoryCache.clear() }
     }
 
-    /// `quiet` scans run on their own, e.g. after a cloud download finishes, and fail without an alert.
+    func deleteDemoData(context: ModelContext) async throws {
+        guard let demoServices, auth.accountID == DemoLibrary.account else { return }
+        do {
+            for file in try context.fetch(FetchDescriptor<IndexedFile>()) { context.delete(file) }
+            for item in try context.fetch(FetchDescriptor<MediaItem>()) { context.delete(item) }
+            for root in try context.fetch(FetchDescriptor<LibraryRoot>()) { context.delete(root) }
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+        demoServices.store.deleteAccount()
+        signOut()
+        await drive.directoryCache.clear()
+        try await offlineDownloads.removeAccount(DemoLibrary.account)
+    }
+
+    /// `quiet` scans run on their own and fail without an alert.
     func scan(_ root: LibraryRoot, context: ModelContext, quiet: Bool = false) {
         guard !scanningRoots.contains(root.key), auth.accountID == root.accountID else { return }
         scanningRoots.insert(root.key)
         let key = root.key
         let account = root.accountID
-        // Tasks the server finished before this scan lists the download folder are in the library once it succeeds.
-        let finishedDownloads = root.folderID == cloudDownloads.session?.driveRootID ? finishedDownloadIDs : nil
+        // Tasks the server finished before this scan lists the download folder are in the library once it lists them.
+        let finishedDownloads = root.folderID == cloudDownloads.session?.driveRootID ? self.finishedDownloads : nil
         keepStore(of: context)
         scanProgress[key] = LibraryScanProgress()
         scanJobs[key] = Task {
@@ -259,21 +280,31 @@ import Combine
                     defaults: preferences,
                     excludingFileIDs: inFlightDeletedFileIDs(for: root.accountID)
                 )
-                if let finishedDownloads {
-                    preferences.set(finishedDownloads.sorted(), forKey: Self.indexedDownloadsKey + account)
-                }
+                if let finishedDownloads { recordIndexedDownloads(finishedDownloads, in: files, root: root.folderID, account: account) }
                 autoMatchPosters(context: context)
                 checkFollowedSeries(context: context)
                 // Newly indexed files can receive watch history saved on another device.
                 sync.request(context: context, delay: 1)
-            } catch { if !quiet { report(error) } }
+            } catch {
+                // A scan that fails, e.g. offline, is retried a minute later rather than on every poll.
+                for job in finishedDownloads ?? [] {
+                    downloadIndexRetries[job.id] = (downloadIndexRetries[job.id]?.misses ?? 0, Date().addingTimeInterval(60))
+                }
+                if !quiet { report(error) }
+            }
         }
     }
 
     private static let indexedDownloadsKey = "cloudDownload.indexedJobs."
-    private var downloadIndexAttempt: (pending: Set<String>, at: Date)?
-    private var finishedDownloadIDs: Set<String> {
-        Set(cloudDownloads.jobs.filter { $0.state == "uploaded" }.map(\.id))
+    /// Finished tasks that scans have not listed yet: how many scans missed each, and when to look again.
+    private var downloadIndexRetries: [String: (misses: Int, next: Date)] = [:]
+    /// Waits before scanning again for a task the last scan missed; after the last one it counts as indexed.
+    private static let downloadIndexDelays: [TimeInterval] = [10, 30, 90, 300]
+    private var finishedDownloads: [CloudDownloadJob] { cloudDownloads.jobs.filter { $0.state == "uploaded" } }
+
+    private func unindexedDownloads(account: String) -> [CloudDownloadJob] {
+        let indexed = Set(preferences.stringArray(forKey: Self.indexedDownloadsKey + account) ?? [])
+        return finishedDownloads.filter { !indexed.contains($0.id) }
     }
 
     /// Scans the download folder when the server has finished tasks this device has not indexed yet,
@@ -281,12 +312,26 @@ import Combine
     /// tab is open.
     func indexFinishedDownloads(context: ModelContext) {
         guard let account = auth.accountID, let session = cloudDownloads.session, session.userID == account else { return }
-        let finished = finishedDownloadIDs
-        guard !finished.isSubset(of: preferences.stringArray(forKey: Self.indexedDownloadsKey + account) ?? []) else { return }
-        // A scan that keeps failing, e.g. offline, is retried once a minute rather than on every poll.
-        if let last = downloadIndexAttempt, last.pending == finished, Date().timeIntervalSince(last.at) < 60 { return }
-        downloadIndexAttempt = (finished, .now)
+        let now = Date()
+        // A scan already under way leaves the task due, so the next poll scans again once it is done.
+        guard unindexedDownloads(account: account).contains(where: { (downloadIndexRetries[$0.id]?.next ?? .distantPast) <= now }) else { return }
         addRoot(id: session.driveRootID, name: "DriveCinema 下载", context: context, quiet: true)
+    }
+
+    /// A task counts as indexed once the scan listed its video, or after the last retry.
+    private func recordIndexedDownloads(_ jobs: [CloudDownloadJob], in snapshot: DriveLibrarySnapshot, root: String, account: String) {
+        let key = Self.indexedDownloadsKey + account
+        // Only tasks the server still lists need remembering.
+        var indexed = Set(preferences.stringArray(forKey: key) ?? []).intersection(cloudDownloads.jobs.map(\.id))
+        for job in jobs where !indexed.contains(job.id) {
+            let misses = (downloadIndexRetries[job.id]?.misses ?? 0) + 1
+            if job.isListed(in: snapshot, root: root) || misses > Self.downloadIndexDelays.count {
+                indexed.insert(job.id); downloadIndexRetries[job.id] = nil
+            } else {
+                downloadIndexRetries[job.id] = (misses, Date().addingTimeInterval(Self.downloadIndexDelays[misses - 1]))
+            }
+        }
+        preferences.set(indexed.sorted(), forKey: key)
     }
 
     /// A context does not keep its container alive, and fetching through one whose container is
@@ -304,10 +349,7 @@ import Combine
 
     func ensureLibrary(context: ModelContext) {
         guard let account = auth.accountID else { return }
-        if cloudDownloads.session == nil {
-            let endpoint = isDemo ? DemoServices.endpoint : (preferences.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL)
-            cloudDownloads.restore(account: account, endpoint: endpoint)
-        }
+        if cloudDownloads.session == nil { restoreCloudDownloads(account: account) }
         do {
             let roots = try context.fetch(FetchDescriptor<LibraryRoot>()).filter { $0.accountID == account }
             if roots.isEmpty { addRoot(id: "root", name: "我的云端硬盘", context: context) }
@@ -352,10 +394,7 @@ import Combine
     func triggerAutoEpisodeUpdateIfNeeded(for file: IndexedFile, context: ModelContext, force: Bool = false) {
         guard file.isEpisode, episodeUpdates.isConfigured, let account = auth.accountID, file.accountID == account else { return }
         keepStore(of: context)
-        if cloudDownloads.session == nil {
-            let endpoint = isDemo ? DemoServices.endpoint : (preferences.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL)
-            cloudDownloads.restore(account: account, endpoint: endpoint)
-        }
+        if cloudDownloads.session == nil { restoreCloudDownloads(account: account) }
         Task {
             do {
                 let allFiles = try context.fetch(FetchDescriptor<IndexedFile>())
@@ -378,10 +417,7 @@ import Combine
     func checkFollowedSeries(context: ModelContext) {
         guard let account = auth.accountID else { return }
         keepStore(of: context)
-        if cloudDownloads.session == nil {
-            let endpoint = isDemo ? DemoServices.endpoint : (preferences.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL)
-            cloudDownloads.restore(account: account, endpoint: endpoint)
-        }
+        if cloudDownloads.session == nil { restoreCloudDownloads(account: account) }
         guard cloudDownloads.session != nil else { return }
         Task {
             do {
@@ -422,6 +458,7 @@ import Combine
         guard !Task.isCancelled, auth.accountID == account else { return false }
         indexFinishedDownloads(context: context)
         return cloudDownloads.jobs.contains { ["queued", "adding", "downloading", "uploading"].contains($0.state) }
+            || !unindexedDownloads(account: account).isEmpty
     }
 
     func save(_ context: ModelContext) {

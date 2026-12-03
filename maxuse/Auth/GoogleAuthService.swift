@@ -9,9 +9,8 @@ import GTMSessionFetcherCore
 import Combine
 
 @MainActor
-final class GoogleAuthService: ObservableObject, AccessTokenProvider, CloudDownloadAuthorizing, DriveDirectoryCacheHost {
+final class GoogleAuthService: ObservableObject, AccessTokenProvider, DriveDirectoryCacheHost {
     static let driveScope = "https://www.googleapis.com/auth/drive.readonly"
-    static let driveWriteScope = "https://www.googleapis.com/auth/drive.file"
     /// Existing scanned files need broader access to change their sharing permissions.
     /// Included in the unified login consent; old sessions can upgrade when needed.
     static let driveSharingScope = "https://www.googleapis.com/auth/drive"
@@ -119,31 +118,6 @@ final class GoogleAuthService: ObservableObject, AccessTokenProvider, CloudDownl
         }
     }
 
-    /// Optional offline transfers need a server authorization code and additional scopes.
-    static let cloudDownloadScopes = [driveScope, driveWriteScope]
-    static func hasCloudDownloadPermissions(_ scopes: [String]) -> Bool {
-        // Google may normalize narrower Drive scopes when full Drive access is granted.
-        scopes.contains(driveSharingScope) || (scopes.contains(driveScope) && scopes.contains(driveWriteScope))
-    }
-    func signIn(serverClientID: String) async throws -> String {
-        guard !isConnecting else { throw CinemaError.configuration("正在连接 Google Drive，请稍后重试。") }
-        guard isConfigured, serverClientID.hasSuffix(".apps.googleusercontent.com"),
-              let presenter = Self.presenter(),
-              let clientID = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String else {
-            throw CinemaError.configuration("请先配置 Google 登录和服务器 Web OAuth 客户端。")
-        }
-        isConnecting = true; defer { isConnecting = false }
-        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID, serverClientID: serverClientID)
-        let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter,
-            hint: GIDSignIn.sharedInstance.currentUser?.profile?.email, additionalScopes: Self.cloudDownloadScopes)
-        update(result.user)
-        try Task.checkCancellation()
-        guard Self.hasCloudDownloadPermissions(result.user.grantedScopes ?? []),
-              let code = result.serverAuthCode, !code.isEmpty else {
-            throw CinemaError.configuration("云端下载授权尚未完成，请允许读取 Drive 和上传应用文件后重试。")
-        }
-        return code
-    }
 
     /// Accounts signed in before sync existed grant the appDataFolder scope incrementally.
     func enableSync() async throws {
@@ -328,5 +302,34 @@ private struct AccountDriveTokens: AccessTokenProvider {
         let token = try await auth.accessToken(forceRefresh: forceRefresh, rejectedToken: rejectedToken)
         guard auth.accountID == account else { throw CinemaError.notSignedIn }
         return token
+    }
+}
+
+/// Optional offline transfers need a server authorization code and write access.
+extension GoogleAuthService: CloudDownloadAuthorizing {
+    static let driveWriteScope = "https://www.googleapis.com/auth/drive.file"
+    static let cloudDownloadScopes = [driveScope, driveWriteScope]
+    static func hasCloudDownloadPermissions(_ scopes: [String]) -> Bool {
+        // Google may normalize narrower Drive scopes when full Drive access is granted.
+        scopes.contains(driveSharingScope) || (scopes.contains(driveScope) && scopes.contains(driveWriteScope))
+    }
+    func signIn(serverClientID: String) async throws -> String {
+        guard !isConnecting else { throw CinemaError.configuration("正在连接 Google Drive，请稍后重试。") }
+        guard isConfigured, serverClientID.hasSuffix(".apps.googleusercontent.com"),
+              let presenter = Self.presenter(),
+              let clientID = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String else {
+            throw CinemaError.configuration("请先配置 Google 登录和服务器 Web OAuth 客户端。")
+        }
+        isConnecting = true; defer { isConnecting = false }
+        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID, serverClientID: serverClientID)
+        let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter,
+            hint: GIDSignIn.sharedInstance.currentUser?.profile?.email, additionalScopes: Self.cloudDownloadScopes)
+        update(result.user)
+        try Task.checkCancellation()
+        guard Self.hasCloudDownloadPermissions(result.user.grantedScopes ?? []),
+              let code = result.serverAuthCode, !code.isEmpty else {
+            throw CinemaError.configuration("云端下载授权尚未完成，请允许读取 Drive 和上传应用文件后重试。")
+        }
+        return code
     }
 }

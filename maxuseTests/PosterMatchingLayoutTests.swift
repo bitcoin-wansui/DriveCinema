@@ -29,7 +29,7 @@ import Vision
             }
             let config = URLSessionConfiguration.ephemeral; config.protocolClasses = [SearchFixtureProtocol.self]
             let session = URLSession(configuration: config)
-            let app = AppModel(tmdb: TMDBClient(session: session), episodeUpdates: EpisodeUpdateModel(session: session))
+            let app = AppModel(session: session)
             let host = UIHostingController(rootView: MatchingSheetFixture(file: file)
                 .environmentObject(app).modelContainer(container).preferredColorScheme(.light))
             window.rootViewController = host; window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)

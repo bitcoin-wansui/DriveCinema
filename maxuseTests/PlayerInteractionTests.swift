@@ -201,6 +201,43 @@ import SwiftData
         XCTAssertNil(app.playingFile)
     }
 
+    func testSwipeBackSavesProgressOnlyOnceThePlayerHasGone() async throws {
+        let container = try DemoLibrary.container()
+        let file = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<IndexedFile>()).first { !$0.isSubtitle })
+        let app = AppModel(demo: true)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
+        let host = UIHostingController(rootView: ContentView().environmentObject(app).modelContainer(container)
+            .defaultAppStorage(try XCTUnwrap(app.demoServices).defaults))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        app.playingFile = file
+        let presentDeadline = Date().addingTimeInterval(3)
+        while (host.presentedViewController == nil || host.presentedViewController?.isBeingPresented == true) && Date() < presentDeadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        let presented = try XCTUnwrap(host.presentedViewController)
+        // Long enough to play, short of the periodic progress save.
+        try await Task.sleep(nanoseconds: 2_000_000_000)
+        let surface = try XCTUnwrap(descendants(presented.view).compactMap { $0 as? PlayerInteractionControl }.first)
+        surface.handleEdgeBack(state: .began, translationX: 0, velocityX: 0)
+        surface.handleEdgeBack(state: .changed, translationX: 160, velocityX: 900)
+        let saved = file.stateUpdatedAt
+        surface.handleEdgeBack(state: .ended, translationX: 160, velocityX: 900)
+        // Saving as the finger lifts redraws the library underneath while it slides into view.
+        XCTAssertEqual(file.stateUpdatedAt, saved)
+        let deadline = Date().addingTimeInterval(3)
+        while (host.presentedViewController != nil || file.stateUpdatedAt == saved) && Date() < deadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertNil(host.presentedViewController)
+        XCTAssertNotEqual(file.stateUpdatedAt, saved, "Progress is saved once the player has disappeared")
+        XCTAssertGreaterThan(file.position, 0)
+    }
+
     func testStandardFullScreenCoverPlayerDismissesHorizontally() async throws {
         let container = try ModelContainer(for: LibraryRoot.self, IndexedFile.self, MediaItem.self,
                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true))

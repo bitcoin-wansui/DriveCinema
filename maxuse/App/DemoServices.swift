@@ -65,6 +65,7 @@ final class DemoServiceStore: @unchecked Sendable {
     private var files: [DriveFile] = DemoLibrary.driveFiles
     private var permissions: [String: String] = [:]
     private var snapshot = SyncSnapshot()
+    private var deleted = false
     private var pendingUploads: [String: DriveFile] = [:]
     private struct Transfer {
         let id: String
@@ -79,6 +80,20 @@ final class DemoServiceStore: @unchecked Sendable {
         .init(id: "00000000-0000-4000-8000-000000000003", name: "原创示例 · 已完成", state: "uploaded", progress: 1)
     ]
 
+    func deleteAccount() {
+        lock.lock(); defer { lock.unlock() }
+        clearAccount()
+    }
+
+    private func clearAccount() {
+        deleted = true
+        files.removeAll()
+        permissions.removeAll()
+        snapshot = SyncSnapshot()
+        transfers.removeAll()
+        pendingUploads.removeAll()
+    }
+
     func respond(to request: URLRequest) throws -> Response {
         lock.lock(); defer { lock.unlock() }
         guard let url = request.url, let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { throw URLError(.badURL) }
@@ -91,6 +106,10 @@ final class DemoServiceStore: @unchecked Sendable {
         }
         func encoded<T: Encodable>(_ value: T) throws -> Response { Response(data: try JSONEncoder().encode(value)) }
 
+        // A request already queued when the demo was deleted must not recreate its data.
+        if deleted, method != "GET" {
+            return try json(["detail": "本次演示数据已删除。"], status: 410)
+        }
         if parts.host == "www.googleapis.com" {
             if query["spaces"] == "appDataFolder" { return try json(["files": [["id": "demo-sync"]]]) }
             if path.hasSuffix("/demo-sync") {
@@ -228,7 +247,7 @@ final class DemoServiceStore: @unchecked Sendable {
                 return try json(["configured": true, "maxTaskBytes": 104857600, "seedRetentionHours": 0, "driveRootName": "演示下载"])
             }
             if path.hasSuffix("/account/delete") {
-                transfers = []; files = []; pendingUploads = [:]; permissions = [:]; snapshot = SyncSnapshot()
+                clearAccount()
                 return try json(["accepted": true])
             }
             if path.hasSuffix("/jobs") {

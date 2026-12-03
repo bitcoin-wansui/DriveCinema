@@ -25,7 +25,9 @@ import SwiftData
         window.frame = CGRect(x: 0, y: 0, width: 393, height: 852)
         defer { window.isHidden = true }
 
-        for (tab, name) in [(0, "library"), (1, "files"), (2, "downloads"), (3, "settings")] {
+        var tabs = [(0, "library"), (1, "files")]
+        tabs += [(2, "downloads"), (3, "browse")]
+        for (tab, name) in tabs {
             app.tab = tab
             let host = UIHostingController(rootView: ContentView().environmentObject(app).modelContainer(container))
             window.rootViewController = host; window.makeKeyAndVisible()
@@ -44,6 +46,11 @@ import SwiftData
                 }
             }
         }
+
+        let settings = UIHostingController(rootView: NavigationStack { SettingsView() }.environmentObject(app).modelContainer(container))
+        window.rootViewController = settings; window.makeKeyAndVisible()
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        capture(window, name: "settings-1")
 
         let cards = UIHostingController(rootView: NavigationStack { DownloadCardsFixture() }
             .environmentObject(app).modelContainer(container))

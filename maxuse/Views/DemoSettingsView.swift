@@ -45,15 +45,10 @@ struct DemoSettingsView: View {
             Button("删除演示数据", role: .destructive) {
                 Task {
                     do {
-                        try await app.cloudDownloads.deleteAccount(auth: app.auth)
-                        app.signOut()
-                        for file in try context.fetch(FetchDescriptor<IndexedFile>()) { context.delete(file) }
-                        for item in try context.fetch(FetchDescriptor<MediaItem>()) { context.delete(item) }
-                        for root in try context.fetch(FetchDescriptor<LibraryRoot>()) { context.delete(root) }
-                        try context.save()
+                        try await app.deleteDemoData(context: context)
                     } catch { app.report(error) }
                 }
             }
-        } message: { Text("仅删除本次演示的片库、记录和模拟云端数据。结束体验后可重新进入。") }
+        } message: { Text("删除本次演示的片库、记录和离线缓存。结束体验后可重新进入。") }
     }
 }

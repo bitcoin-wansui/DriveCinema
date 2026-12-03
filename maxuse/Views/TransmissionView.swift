@@ -299,7 +299,7 @@ struct TransmissionConfigurationView: View {
                 if let result { Text(result).font(.footnote) }
             } header: { Text("服务地址") }
         }.cinemaForm().navigationTitle("云端下载服务").cinemaInlineTitle().toolbarRole(.editor).tint(CinemaTheme.orange)
-            .task { endpoint = app.isDemo ? DemoServices.endpoint : (app.preferences.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL) }
+            .task { endpoint = app.isDemo ? DemoServices.endpoint : CloudDownloadClient.endpoint(in: app.preferences) }
             .alert("连接地址已保存", isPresented: $saved) { Button("完成", role: .cancel) {} }
     }
 }

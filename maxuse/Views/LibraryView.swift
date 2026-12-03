@@ -339,6 +339,7 @@ private struct RemotePosterCard: View {
     }
 }
 
+
 struct ProgressBar: View {
     let value: Double
     var color = CinemaTheme.orange

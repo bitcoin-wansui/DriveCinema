@@ -112,7 +112,7 @@ struct EpisodeUpdateView: View {
             }
             .onAppear {
                 if !app.isDemo, downloads.session == nil {
-                    let endpoint = app.preferences.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL
+                    let endpoint = CloudDownloadClient.endpoint(in: app.preferences)
                     downloads.restore(account: account, endpoint: endpoint)
                 }
                 if let known = updates.catalogsBySeries[seriesID] { alignSelection(with: known) }
@@ -521,7 +521,7 @@ struct TorrentClawMediaSheet: View {
             }
             .onAppear {
                 if !app.isDemo, downloads.session == nil, !account.isEmpty {
-                    let endpoint = app.preferences.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL
+                    let endpoint = CloudDownloadClient.endpoint(in: app.preferences)
                     downloads.restore(account: account, endpoint: endpoint)
                 }
             }

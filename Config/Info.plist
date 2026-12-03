@@ -23,6 +23,8 @@
 	<string>$(GOOGLE_SERVER_CLIENT_ID)</string>
 	<key>DriveCinemaServer</key>
 	<string>$(DRIVECINEMA_SERVER)</string>
+	<key>DriveCinemaPreviousServer</key>
+	<string>$(DRIVECINEMA_PREVIOUS_SERVER)</string>
 	<key>DriveCinemaTMDBToken</key>
 	<string>$(TMDB_ACCESS_TOKEN)</string>
 	<key>DriveCinemaTorrentClawServer</key>

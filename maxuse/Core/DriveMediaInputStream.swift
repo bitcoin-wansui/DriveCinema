@@ -560,3 +560,35 @@ final class DriveMediaInputStream: InputStream, @unchecked Sendable {
         return "直读请求：\(reads)；交给 VLC：\(delivered) 字节；已缓冲：\(cachedCoverage.totalBytes) 字节；读取错误：\(message)"
     }
 }
+
+/// How far ahead of playback the stream has downloaded, in seconds. A run of contiguous bytes starts where
+/// VLC last moved its reader, which is where playback then resumed; its bytes at the file's average bitrate
+/// say how far past that point the data reaches. Mapping absolute byte offsets to time instead drifts by
+/// minutes in variable-bitrate files.
+struct BufferedPlaybackMark: Sendable {
+    private var anchor: (run: Int, time: Double)?
+    private var seek: (time: Double, at: Date)?
+
+    mutating func reset() { anchor = nil; seek = nil }
+
+    /// VLC serves a skip from its own buffer, keeping the run, or moves the reader and starts a new one.
+    mutating func seeked(to time: Double, at date: Date = .now) { seek = (time, date) }
+
+    /// Seconds since a skip whose effect on the reader is not known yet.
+    func secondsSinceSeek(now: Date = .now) -> TimeInterval? { seek.map { now.timeIntervalSince($0.at) } }
+
+    mutating func end(run: (id: Int, bytes: Int64), bufferedToEnd: Bool, position: Double, duration: Double,
+                      byteCount: Int64, now: Date = .now) -> Double? {
+        if anchor?.run != run.id {
+            anchor = (run.id, seek?.time ?? position); seek = nil
+        } else if let seek, now.timeIntervalSince(seek.at) > 3 {
+            // The reader never moved: the skip stayed inside what VLC had read, and the run still applies.
+            self.seek = nil
+        }
+        // Until the reader moves, the current run still describes the bytes: a skip inside it keeps the mark,
+        // and one past it finds no buffered data until the new run starts there.
+        guard let anchor, duration > 0, byteCount > 0 else { return nil }
+        let end = bufferedToEnd ? duration : min(duration, anchor.time + Double(run.bytes) / (Double(byteCount) / duration))
+        return end > position ? end : nil
+    }
+}

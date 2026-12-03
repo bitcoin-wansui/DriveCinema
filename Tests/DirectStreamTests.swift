@@ -777,3 +777,45 @@ private struct DelayedStreamTokens: AccessTokenProvider {
         return "unused"
     }
 }
+
+final class BufferedPlaybackMarkTests: XCTestCase {
+    /// 80 MB over 300 s: 1 MB is 3.75 s.
+    private let duration = 300.0, size: Int64 = 80_000_000
+    private let start = Date(timeIntervalSince1970: 0)
+    private func end(_ mark: inout BufferedPlaybackMark, run: Int, mb: Double, at position: Double, after seconds: TimeInterval,
+                     toEnd: Bool = false) -> Double? {
+        mark.end(run: (run, Int64(mb * 1_000_000)), bufferedToEnd: toEnd, position: position, duration: duration,
+                 byteCount: size, now: start.addingTimeInterval(seconds))
+    }
+
+    func testSkipsInsideTheBufferKeepTheMarkAndItKeepsGrowing() throws {
+        var mark = BufferedPlaybackMark()
+        XCTAssertEqual(try XCTUnwrap(end(&mark, run: 1, mb: 8, at: 0, after: 0)), 30, accuracy: 0.01)
+        // Repeated +15 s taps inside the buffer, each served from what VLC already read.
+        mark.seeked(to: 20, at: start.addingTimeInterval(1))
+        XCTAssertEqual(try XCTUnwrap(end(&mark, run: 1, mb: 8, at: 20, after: 1.5)), 30, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(end(&mark, run: 1, mb: 12, at: 20.5, after: 2)), 45, accuracy: 0.01)
+        mark.seeked(to: 35.5, at: start.addingTimeInterval(2.2))
+        XCTAssertEqual(try XCTUnwrap(end(&mark, run: 1, mb: 16, at: 35.5, after: 2.5)), 60, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(end(&mark, run: 1, mb: 20, at: 39, after: 6)), 75, accuracy: 0.01)
+    }
+
+    func testSkipPastTheBufferStartsAgainWhereTheReaderMoves() throws {
+        var mark = BufferedPlaybackMark()
+        XCTAssertEqual(try XCTUnwrap(end(&mark, run: 1, mb: 8, at: 0, after: 0)), 30, accuracy: 0.01)
+        mark.seeked(to: 120, at: start.addingTimeInterval(1))
+        XCTAssertNil(end(&mark, run: 1, mb: 8, at: 120, after: 1.5), "Nothing is buffered there yet")
+        // The new run begins at the skip target, however long VLC took to move the reader.
+        XCTAssertEqual(try XCTUnwrap(end(&mark, run: 2, mb: 4, at: 120, after: 2)), 135, accuracy: 0.01)
+        XCTAssertNil(mark.secondsSinceSeek(now: start.addingTimeInterval(2)))
+    }
+
+    func testReaderJumpWithoutSkipAnchorsAtPlaybackAndCachedEndReachesDuration() throws {
+        var mark = BufferedPlaybackMark()
+        XCTAssertEqual(try XCTUnwrap(end(&mark, run: 1, mb: 8, at: 0, after: 0)), 30, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(end(&mark, run: 2, mb: 2, at: 10, after: 1)), 17.5, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(end(&mark, run: 2, mb: 2, at: 11, after: 2, toEnd: true)), duration)
+        mark.reset()
+        XCTAssertNil(end(&mark, run: 2, mb: 0, at: 12, after: 3))
+    }
+}

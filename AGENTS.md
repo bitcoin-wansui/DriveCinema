@@ -1,6 +1,6 @@
 # DriveCinema
 
-开源项目，不再上架 App Store。说明见 `README.md`（App 与快速开始）、`Server/README.md`（云端下载服务）、`Docs/Details.md`（实现细节）。
+开源项目，不上架 App Store，安装包发布在 GitHub Releases。说明见 `README.md`（App 与快速开始）、`Docs/Install.md`（作者打包的安装包）、`Docs/GoogleCloud.md`（配置自己的 Google 应用）、`Server/README.md`（云端下载服务）、`Docs/Details.md`（实现细节）。
 
 ## 验证
 
@@ -17,6 +17,18 @@ xcodebuild test -project maxuse.xcodeproj -scheme maxuseMac \
 - `ScreenshotTourTests` 把各主要页面截图写到 `.build/shots/latest`，改界面后用它目视检查。
 - App 测试目标（`maxuseTests/`）按目录自动收录文件，新增测试文件无需改工程。
 - 播放相关用例偶发整批失败（模拟器容器内找不到测试视频），先原样重跑一次再判断。
+
+## 发布安装包
+
+```sh
+python3 Scripts/package_release.py ios                                 # 未签名 IPA，用户自己签名安装
+python3 Scripts/package_release.py mac --notary-profile <配置名>        # Developer ID 签名、公证、装订的 dmg
+```
+
+- 安装包用 `Config/Local.xcconfig` 里的 Google 客户端；脚本清空云端下载服务器、片源索引和全部预设 Key，并在打包后检查 Info.plist，安装包里不能带个人配置或服务器地址。
+- 发版前改 `MARKETING_VERSION`（iOS 和 Mac 两个 target），成品在 `Artifacts/release/`。
+- Mac 版由 Xcode 自动签名为 Developer ID，公证前先执行一次 `xcrun notarytool store-credentials <配置名> --apple-id <Apple ID> --team-id <Team ID>`。
+- 改动权限、登录流程或安装方式时，同步更新 `Docs/GoogleCloud.md` 和 `Docs/Install.md`。
 
 ## 约定
 

@@ -252,6 +252,9 @@ final class PlayerInteractionControl: UIControl {
 
 final class HorizontalSlideAnimator: NSObject, UIViewControllerAnimatedTransitioning {
     let isPresenting: Bool
+    /// One animator per transition. A property animator lets an interactive dismissal hand its
+    /// remaining run to Core Animation when the finger lifts, so main-thread work cannot stall it.
+    private var animator: UIViewPropertyAnimator?
     init(isPresenting: Bool) { self.isPresenting = isPresenting }
 
     func transitionDuration(using transitionContext: (any UIViewControllerContextTransitioning)?) -> TimeInterval {
@@ -259,97 +262,124 @@ final class HorizontalSlideAnimator: NSObject, UIViewControllerAnimatedTransitio
     }
 
     func animateTransition(using transitionContext: any UIViewControllerContextTransitioning) {
-        let container = transitionContext.containerView
+        interruptibleAnimator(using: transitionContext).startAnimation()
+    }
+
+    func interruptibleAnimator(using transitionContext: any UIViewControllerContextTransitioning) -> any UIViewImplicitlyAnimating {
+        if let animator { return animator }
+        let animator = isPresenting ? presentation(transitionContext) : dismissal(transitionContext)
+        self.animator = animator
+        return animator
+    }
+
+    func animationEnded(_ transitionCompleted: Bool) { animator = nil }
+
+    private static func dropShadow(on view: UIView) {
+        view.layer.shadowColor = UIColor.black.cgColor
+        view.layer.shadowOpacity = 0.35
+        view.layer.shadowRadius = 12
+        view.layer.shadowOffset = CGSize(width: -4, height: 0)
+        // Without a path the shadow of this full-screen view is rendered offscreen every frame.
+        view.layer.shadowPath = UIBezierPath(rect: view.bounds).cgPath
+    }
+
+    private static func clearShadow(on view: UIView) {
+        view.layer.shadowOpacity = 0
+        view.layer.shadowPath = nil
+    }
+
+    private func presentation(_ transitionContext: any UIViewControllerContextTransitioning) -> UIViewPropertyAnimator {
         let duration = transitionDuration(using: transitionContext)
-
-        if isPresenting {
-            guard let toVC = transitionContext.viewController(forKey: .to),
-                  let toView = transitionContext.view(forKey: .to) else {
-                transitionContext.completeTransition(false)
-                return
-            }
-            let fromViewInContext = transitionContext.view(forKey: .from)
-            let parallaxView = fromViewInContext ?? transitionContext.viewController(forKey: .from)?.view
-            let resolvedFrame = transitionContext.finalFrame(for: toVC)
-            let finalFrame = resolvedFrame.isEmpty ? container.bounds : resolvedFrame
-            let width = max(finalFrame.width, container.bounds.width, 1)
-
-            let dimmer = UIView(frame: container.bounds)
-            dimmer.backgroundColor = .black
-            dimmer.alpha = 0
-            dimmer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            if let fromViewInContext { container.insertSubview(dimmer, aboveSubview: fromViewInContext) }
-            else { container.addSubview(dimmer) }
-
-            toView.frame = finalFrame
-            toView.layoutIfNeeded()
-            toView.transform = CGAffineTransform(translationX: width, y: 0)
-            toView.layer.shadowColor = UIColor.black.cgColor
-            toView.layer.shadowOpacity = 0.35
-            toView.layer.shadowRadius = 12
-            toView.layer.shadowOffset = CGSize(width: -4, height: 0)
-            container.addSubview(toView)
-
-            UIView.animate(withDuration: duration, delay: 0, usingSpringWithDamping: 1.0, initialSpringVelocity: 0, options: [.allowUserInteraction]) {
-                toView.transform = .identity
-                parallaxView?.transform = CGAffineTransform(translationX: -width * 0.25, y: 0)
-                dimmer.alpha = 0.32
-            } completion: { _ in
-                parallaxView?.transform = .identity
-                toView.transform = .identity
-                toView.layer.shadowOpacity = 0
-                dimmer.removeFromSuperview()
-                let completed = !transitionContext.transitionWasCancelled
-                if !completed { toView.removeFromSuperview() }
-                transitionContext.completeTransition(completed)
-            }
-        } else {
-            guard let fromVC = transitionContext.viewController(forKey: .from),
-                  let fromView = transitionContext.view(forKey: .from) else {
-                transitionContext.completeTransition(false)
-                return
-            }
-            let toVC = transitionContext.viewController(forKey: .to)
-            let toViewInContext = transitionContext.view(forKey: .to)
-            let parallaxView = toViewInContext ?? toVC?.view
-            let initialFrame = transitionContext.initialFrame(for: fromVC)
-            let width = max(initialFrame.width, container.bounds.width, 1)
-
-            if let toViewInContext {
-                let resolvedFrame = toVC.map { transitionContext.finalFrame(for: $0) } ?? .zero
-                toViewInContext.frame = resolvedFrame.isEmpty ? container.bounds : resolvedFrame
-                toViewInContext.layoutIfNeeded()
-                container.insertSubview(toViewInContext, belowSubview: fromView)
-            }
-            parallaxView?.transform = CGAffineTransform(translationX: -width * 0.25, y: 0)
-
-            let dimmer = UIView(frame: container.bounds)
-            dimmer.backgroundColor = .black
-            dimmer.alpha = 0.32
-            dimmer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            container.insertSubview(dimmer, belowSubview: fromView)
-
-            fromView.layer.shadowColor = UIColor.black.cgColor
-            fromView.layer.shadowOpacity = 0.35
-            fromView.layer.shadowRadius = 12
-            fromView.layer.shadowOffset = CGSize(width: -4, height: 0)
-
-            let options: UIView.AnimationOptions = transitionContext.isInteractive ? .curveLinear : .curveEaseOut
-            UIView.animate(withDuration: duration, delay: 0, options: options) {
-                fromView.transform = CGAffineTransform(translationX: width, y: 0)
-                parallaxView?.transform = .identity
-                dimmer.alpha = 0
-            } completion: { _ in
-                parallaxView?.transform = .identity
-                fromView.transform = .identity
-                fromView.layer.shadowOpacity = 0
-                dimmer.removeFromSuperview()
-                let completed = !transitionContext.transitionWasCancelled
-                if completed { fromView.removeFromSuperview() }
-                else { toViewInContext?.removeFromSuperview() }
-                transitionContext.completeTransition(completed)
-            }
+        guard let toVC = transitionContext.viewController(forKey: .to),
+              let toView = transitionContext.view(forKey: .to) else {
+            let animator = UIViewPropertyAnimator(duration: duration, curve: .linear)
+            animator.addCompletion { _ in transitionContext.completeTransition(false) }
+            return animator
         }
+        let container = transitionContext.containerView
+        let fromViewInContext = transitionContext.view(forKey: .from)
+        let parallaxView = fromViewInContext ?? transitionContext.viewController(forKey: .from)?.view
+        let resolvedFrame = transitionContext.finalFrame(for: toVC)
+        let finalFrame = resolvedFrame.isEmpty ? container.bounds : resolvedFrame
+        let width = max(finalFrame.width, container.bounds.width, 1)
+
+        let dimmer = UIView(frame: container.bounds)
+        dimmer.backgroundColor = .black
+        dimmer.alpha = 0
+        dimmer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        if let fromViewInContext { container.insertSubview(dimmer, aboveSubview: fromViewInContext) }
+        else { container.addSubview(dimmer) }
+
+        toView.frame = finalFrame
+        toView.layoutIfNeeded()
+        toView.transform = CGAffineTransform(translationX: width, y: 0)
+        Self.dropShadow(on: toView)
+        container.addSubview(toView)
+
+        let animator = UIViewPropertyAnimator(duration: duration, dampingRatio: 1.0) {
+            toView.transform = .identity
+            parallaxView?.transform = CGAffineTransform(translationX: -width * 0.25, y: 0)
+            dimmer.alpha = 0.32
+        }
+        animator.isUserInteractionEnabled = true
+        animator.addCompletion { _ in
+            parallaxView?.transform = .identity
+            toView.transform = .identity
+            Self.clearShadow(on: toView)
+            dimmer.removeFromSuperview()
+            let completed = !transitionContext.transitionWasCancelled
+            if !completed { toView.removeFromSuperview() }
+            transitionContext.completeTransition(completed)
+        }
+        return animator
+    }
+
+    private func dismissal(_ transitionContext: any UIViewControllerContextTransitioning) -> UIViewPropertyAnimator {
+        let duration = transitionDuration(using: transitionContext)
+        guard let fromVC = transitionContext.viewController(forKey: .from),
+              let fromView = transitionContext.view(forKey: .from) else {
+            let animator = UIViewPropertyAnimator(duration: duration, curve: .linear)
+            animator.addCompletion { _ in transitionContext.completeTransition(false) }
+            return animator
+        }
+        let container = transitionContext.containerView
+        let toVC = transitionContext.viewController(forKey: .to)
+        let toViewInContext = transitionContext.view(forKey: .to)
+        let parallaxView = toViewInContext ?? toVC?.view
+        let initialFrame = transitionContext.initialFrame(for: fromVC)
+        let width = max(initialFrame.width, container.bounds.width, 1)
+
+        if let toViewInContext {
+            let resolvedFrame = toVC.map { transitionContext.finalFrame(for: $0) } ?? .zero
+            toViewInContext.frame = resolvedFrame.isEmpty ? container.bounds : resolvedFrame
+            toViewInContext.layoutIfNeeded()
+            container.insertSubview(toViewInContext, belowSubview: fromView)
+        }
+        parallaxView?.transform = CGAffineTransform(translationX: -width * 0.25, y: 0)
+
+        let dimmer = UIView(frame: container.bounds)
+        dimmer.backgroundColor = .black
+        dimmer.alpha = 0.32
+        dimmer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        container.insertSubview(dimmer, belowSubview: fromView)
+        Self.dropShadow(on: fromView)
+
+        let animator = UIViewPropertyAnimator(duration: duration, curve: transitionContext.isInteractive ? .linear : .easeOut) {
+            fromView.transform = CGAffineTransform(translationX: width, y: 0)
+            parallaxView?.transform = .identity
+            dimmer.alpha = 0
+        }
+        animator.addCompletion { _ in
+            parallaxView?.transform = .identity
+            fromView.transform = .identity
+            Self.clearShadow(on: fromView)
+            dimmer.removeFromSuperview()
+            let completed = !transitionContext.transitionWasCancelled
+            if completed { fromView.removeFromSuperview() }
+            else { toViewInContext?.removeFromSuperview() }
+            transitionContext.completeTransition(completed)
+        }
+        return animator
     }
 }
 

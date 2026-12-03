@@ -120,21 +120,17 @@ import UIKit
         scheduleDebouncedStart()
     }
 
+    /// One preview frame per segment: 30 seconds, shorter only for clips under five minutes so they keep ten.
+    static func segmentLength(duration: Double) -> Double {
+        duration > 0 ? min(30, max(0.5, duration / 10)) : 0.5
+    }
+
     private func bucket(for seconds: Double) -> Double {
         let limit = duration > 0 ? max(0, duration - 0.05) : Double(Int32.max) / 1000
-        let clamped = min(max(0, seconds), limit)
-        let step: Double
-        if duration <= 0 || duration <= 120 {
-            step = 0.5
-        } else if duration <= 600 {
-            step = 1.0
-        } else if duration <= 1800 {
-            step = 2.0
-        } else {
-            step = 5.0
-        }
-        let snapped = (clamped / step).rounded(.down) * step
-        return min(snapped, limit)
+        let step = Self.segmentLength(duration: duration)
+        let start = (min(max(0, seconds), limit) / step).rounded(.down) * step
+        // The middle is at most half a segment from any position in it, and passes over a black opening.
+        return min(start + step / 2, limit)
     }
 
     private func isFastSource() -> Bool {
@@ -302,7 +298,7 @@ import UIKit
                 let extractor = avExtractor ?? AVScrubExtractor(url: avURL)
                 avExtractor = extractor
                 let (cgImage, jpeg) = try await runWithCaptureCancel(onCancel: { extractor.cancel() }) {
-                    try await extractor.frame(at: seconds, duration: self.duration)
+                    try await extractor.frame(at: seconds, tolerance: self.duration > 60 ? Self.segmentLength(duration: self.duration) / 2 : 0.1)
                 }
                 let image = Self.cinemaImage(from: cgImage)
                 return (image, jpeg)
@@ -533,8 +529,9 @@ private final class AVScrubExtractor: @unchecked Sendable {
         generator.cancelAllCGImageGeneration()
     }
 
-    func frame(at seconds: Double, duration: Double) async throws -> (CGImage, Data) {
-        let tolerance = CMTime(seconds: duration > 60 ? 1.0 : 0.1, preferredTimescale: 600)
+    /// `tolerance` lets the generator use a keyframe that close to the target instead of decoding up to it.
+    func frame(at seconds: Double, tolerance: Double) async throws -> (CGImage, Data) {
+        let tolerance = CMTime(seconds: tolerance, preferredTimescale: 600)
         generator.requestedTimeToleranceBefore = tolerance
         generator.requestedTimeToleranceAfter = tolerance
         let target = CMTime(seconds: max(0, seconds), preferredTimescale: 600)

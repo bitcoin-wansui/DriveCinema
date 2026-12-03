@@ -37,7 +37,8 @@ import SwiftUI
         defer { withExtendedLifetime(container) {} }
         let context = container.mainContext
         let root = try await app.drive.list(parentID: "root")
-        XCTAssertEqual(root.files.filter(\.isFolder).count, 3)
+        let expectedFolders = ["demo-movies", "demo-series", "demo-downloads"]
+        XCTAssertEqual(Set(root.files.filter(\.isFolder).map(\.id)), Set(expectedFolders))
         let movies = try await app.drive.list(parentID: "demo-movies", search: "光的旅程")
         XCTAssertEqual(movies.files.filter(\.isVideo).count, 1)
         let video = try XCTUnwrap(movies.files.first(where: \.isVideo))
@@ -145,11 +146,13 @@ import SwiftUI
         try await remote.save(snapshot)
         app.sync.now(context: context)
         try await waitUntil { !file.isFavorite }
-        app.cloudDownloads.restore(account: DemoLibrary.account, endpoint: DemoServices.endpoint)
-        try await app.cloudDownloads.deleteAccount(auth: app.auth)
+        try await app.deleteDemoData(context: context)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<IndexedFile>()).isEmpty)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<MediaItem>()).isEmpty)
         let deletedFiles = try await app.drive.list(parentID: "root")
         XCTAssertTrue(deletedFiles.files.isEmpty)
-        app.signOut()
+        let deletedSnapshot = try await remote.load()
+        XCTAssertTrue(deletedSnapshot?.watch.isEmpty == true)
         XCTAssertNil(app.auth.accountID)
         XCTAssertNil(app.cloudDownloads.session)
         XCTAssertTrue(UserDefaults.standard.data(forKey: "auth.lastIdentity") == identity)
@@ -273,12 +276,7 @@ import SwiftUI
 
         let entries = LibraryEntry.group(files: [movie], items: items, defaults: app.preferences)
         let entry = try XCTUnwrap(entries.first)
-        let plan = LibraryDeletionPlan(
-            entry: entry,
-            allFiles: try context.fetch(FetchDescriptor<IndexedFile>()),
-            downloads: app.cloudDownloads,
-            submittedHashes: []
-        )
+        let plan = deletionPlan(entry, allFiles: try context.fetch(FetchDescriptor<IndexedFile>()), app: app)
         XCTAssertEqual(plan.videos.map(\.fileID), ["demo-0-1"])
         XCTAssertEqual(plan.subtitles.map(\.fileID), ["demo-subtitle"])
 
@@ -314,7 +312,7 @@ import SwiftUI
         let seriesFiles = allFiles.filter { $0.fileID.hasPrefix("demo-4-") }
         XCTAssertEqual(seriesFiles.count, 3)
         let entry = try XCTUnwrap(LibraryEntry.group(files: seriesFiles, items: items, defaults: app.preferences).first)
-        let plan = LibraryDeletionPlan(entry: entry, allFiles: allFiles, downloads: app.cloudDownloads, submittedHashes: [])
+        let plan = deletionPlan(entry, allFiles: allFiles, app: app)
 
         app.playingFile = seriesFiles.first
         let bgTask = app.deleteOptimistically(plan, context: context)
@@ -389,7 +387,7 @@ import SwiftUI
         XCTAssertEqual(app.offlineDownloads.status(account: DemoLibrary.account, file: driveFile).bytes, driveFile.byteCount)
 
         let entry = try XCTUnwrap(LibraryEntry.group(files: [movie], items: items, defaults: app.preferences).first)
-        let plan = LibraryDeletionPlan(entry: entry, allFiles: allFiles, downloads: app.cloudDownloads, submittedHashes: [])
+        let plan = deletionPlan(entry, allFiles: allFiles, app: app)
         let bgTask = app.deleteOptimistically(plan, context: context)
         await bgTask.value
 
@@ -498,6 +496,41 @@ import SwiftUI
         app.indexFinishedDownloads(context: context)
         XCTAssertTrue(app.scanningRoots.isEmpty)
         XCTAssertEqual(root.lastScannedAt, scanned)
+    }
+
+    func testTaskFinishingDuringAScanOfTheDownloadFolderIsIndexedByTheNextPoll() async throws {
+        let app = AppModel(demo: true)
+        let container = try DemoLibrary.container()
+        defer { withExtendedLifetime(container) {} }
+        let context = container.mainContext
+        let downloads = app.cloudDownloads
+        let job = try await downloads.submit(kind: "magnet", source: "magnet:?xt=urn:btih:" + String(repeating: "6", count: 40) + "&dn=扫描中完成.2026.1080p")
+        func leadsRecentlyAdded() -> Bool {
+            let files = ((try? context.fetch(FetchDescriptor<IndexedFile>())) ?? []).filter { !$0.isSubtitle && !$0.missing }
+            return LibraryEntry.group(files: files, items: [], defaults: app.preferences).first?.files.contains { $0.fileID == "demo-job-" + job.id } == true
+        }
+        func recorded() -> Bool {
+            (app.preferences.stringArray(forKey: "cloudDownload.indexedJobs." + DemoLibrary.account) ?? []).contains(job.id)
+        }
+        for _ in 0..<12 { await downloads.refresh() }
+        XCTAssertEqual(downloads.jobs.first { $0.id == job.id }?.state, "uploading")
+
+        // The download folder is being scanned when the server reports the task finished.
+        app.addRoot(id: "demo-downloads", name: "DriveCinema 下载", context: context, quiet: true)
+        XCTAssertFalse(app.scanningRoots.isEmpty)
+        await downloads.refresh()
+        XCTAssertEqual(downloads.jobs.first { $0.id == job.id }?.state, "uploaded")
+        app.indexFinishedDownloads(context: context)
+        try await waitUntil { app.scanningRoots.isEmpty }
+
+        // A scan that started before the task finished cannot vouch for it: the next poll scans again
+        // rather than waiting for a relaunch.
+        app.monitorCloudDownloads(context: context)
+        try await waitUntil { recorded() && leadsRecentlyAdded() && app.scanningRoots.isEmpty }
+    }
+
+    private func deletionPlan(_ entry: LibraryEntry, allFiles: [IndexedFile], app: AppModel) -> LibraryDeletionPlan {
+        LibraryDeletionPlan(entry: entry, allFiles: allFiles, downloads: app.cloudDownloads, submittedHashes: [])
     }
 
     private func waitUntil(_ predicate: () -> Bool) async throws {

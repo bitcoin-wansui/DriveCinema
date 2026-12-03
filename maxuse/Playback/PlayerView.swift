@@ -78,7 +78,7 @@ struct PlayerView: View {
                         }
                         scheduleHide()
                     }
-                }, onBack: close, onLongPress: setSpeedHold, onPrepareInteractiveBack: cleanup).ignoresSafeArea()
+                }, onBack: close, onLongPress: setSpeedHold, onPrepareInteractiveBack: prepareExit).ignoresSafeArea()
                 if speedHoldActive {
                     VStack {
                         HStack(spacing: 6) {
@@ -230,7 +230,8 @@ struct PlayerView: View {
                         Text("播放结束").font(.title2.bold())
                         if let nextEpisode {
                             Button("播放下一集 · \(nextEpisode.episodeLabel)") { app.playingFile = nextEpisode }.buttonStyle(.borderedProminent)
-                        } else if let file, file.isEpisode, app.episodeUpdates.isConfigured {
+                        }
+                        if nextEpisode == nil, let file, file.isEpisode, app.episodeUpdates.isConfigured {
                             let sid = file.metadataKey ?? ("tv:" + FilenameParser.seriesKey(file.title))
                             let catalog = app.episodeUpdates.catalogsBySeries[sid]
                             let seen = EpisodeUpdateModel.place(of: file, catalog: catalog) ?? (file.season ?? 1, file.episode ?? 0)
@@ -592,8 +593,14 @@ struct PlayerView: View {
         app.playingFile = nil
         app.localPlaybackURL = nil
         #else
-        cleanup(); dismiss()
+        prepareExit(); dismiss()
         #endif
+    }
+    /// Silences the player as its exit animation starts; `cleanup` follows once it has disappeared.
+    /// Saving progress here would redraw the library underneath while it slides into view.
+    private func prepareExit() {
+        hideJob?.cancel(); opening?.cancel(); previewStart?.cancel()
+        engine.mute()
     }
     private func cleanup() {
         if speedHoldActive { speedHoldActive = false; engine.setRate(userRate) }

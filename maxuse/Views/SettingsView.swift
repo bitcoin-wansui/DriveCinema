@@ -89,27 +89,7 @@ struct SettingsView: View {
                     Button("停止") { app.cancelPosterMatching() }
                 } else if let summary = app.posterMatchSummary { Text(summary).font(.footnote).foregroundStyle(.secondary) }
             } header: { Text("海报") }
-            Section {
-                NavigationLink("MCP 接入") { AIAccessView() }
-                    .disabled(app.cloudDownloads.session == nil)
-            } header: { Text("外部 AI 接入") } footer: {
-                Text("为 Claude、ChatGPT 等支持 MCP 的 AI 工具生成访问令牌，由它们管理你的云端下载。App 本身不调用任何 AI 服务。")
-            }
-            Section {
-                TextField("HTTPS 服务地址（留空则关闭）", text: $torrentClawURL).cinemaURLInput()
-                SecureField("API Key（可选）", text: $torrentClawKey).cinemaTextInput()
-                Button("保存") {
-                    do {
-                        try app.episodeUpdates.setBaseURL(torrentClawURL)
-                        torrentClawURL = app.episodeUpdates.baseURL
-                        try KeychainStore.write(torrentClawKey.trimmingCharacters(in: .whitespacesAndNewlines), key: "torrentclaw")
-                        saved = true
-                    } catch { app.report(error) }
-                }
-                Toggle("看完自动下载下一集", isOn: $autoNextEpisode).disabled(torrentClawURL.isEmpty)
-            } header: { Text("片源索引") } footer: {
-                Text("DriveCinema 不内置片源。填写兼容 TorrentClaw API 的索引服务后，才会出现「浏览」中的内容、片库搜索里的片源，以及追加剧集和看完自动下载下一集（按已有剧集的发布组与分辨率匹配，提交到云端下载）。请只下载你有权获取的内容。")
-            }
+            torrentSections
             Section {
                 LabeledContent("缓存", value: ByteCountFormatter.string(fromByteCount: Int64(cacheUsage), countStyle: .memory))
                 Button("清理缓存") {
@@ -189,7 +169,33 @@ extension SettingsView {
     }
 
     private func loadKeys() {
-        token = KeychainStore.read("tmdb"); torrentClawKey = KeychainStore.read("torrentclaw"); torrentClawURL = app.episodeUpdates.baseURL
+        token = KeychainStore.read("tmdb")
+        torrentClawKey = KeychainStore.read("torrentclaw")
+        torrentClawURL = app.episodeUpdates.baseURL
+    }
+
+    @ViewBuilder private var torrentSections: some View {
+        Section {
+            NavigationLink("MCP 接入") { AIAccessView() }
+                .disabled(app.cloudDownloads.session == nil)
+        } header: { Text("外部 AI 接入") } footer: {
+            Text("为 Claude、ChatGPT 等支持 MCP 的 AI 工具生成访问令牌，由它们管理你的云端下载。App 本身不调用任何 AI 服务。")
+        }
+        Section {
+            TextField("HTTPS 服务地址（留空则关闭）", text: $torrentClawURL).cinemaURLInput()
+            SecureField("API Key（可选）", text: $torrentClawKey).cinemaTextInput()
+            Button("保存") {
+                do {
+                    try app.episodeUpdates.setBaseURL(torrentClawURL)
+                    torrentClawURL = app.episodeUpdates.baseURL
+                    try KeychainStore.write(torrentClawKey.trimmingCharacters(in: .whitespacesAndNewlines), key: "torrentclaw")
+                    saved = true
+                } catch { app.report(error) }
+            }
+            Toggle("看完自动下载下一集", isOn: $autoNextEpisode).disabled(torrentClawURL.isEmpty)
+        } header: { Text("片源索引") } footer: {
+            Text("DriveCinema 不内置片源。填写兼容 TorrentClaw API 的索引服务后，才会出现「浏览」中的内容、片库搜索里的片源，以及追加剧集和看完自动下载下一集（按已有剧集的发布组与分辨率匹配，提交到云端下载）。请只下载你有权获取的内容。")
+        }
     }
 
     private var syncSection: some View {

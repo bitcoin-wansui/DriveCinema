@@ -486,7 +486,7 @@ enum EpisodeAutoQueueOutcome: Equatable, Sendable {
     ) async -> String? {
         guard let account = seriesFiles.first?.accountID else { return "请先连接 Google Drive。" }
         if !demo, downloads.session == nil {
-            let endpoint = defaults.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL
+            let endpoint = CloudDownloadClient.endpoint(in: defaults)
             downloads.restore(account: account, endpoint: endpoint)
         }
         if downloads.session == nil, let auth {
@@ -583,7 +583,7 @@ enum EpisodeAutoQueueOutcome: Equatable, Sendable {
         }
         let account = watchedFile.accountID
         if !demo, downloads.session == nil {
-            let endpoint = defaults.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL
+            let endpoint = CloudDownloadClient.endpoint(in: defaults)
             downloads.restore(account: account, endpoint: endpoint)
         }
         let (seriesFiles, metadata) = sameSeriesFiles(for: watchedFile, in: allFiles, items: items)
@@ -732,7 +732,7 @@ enum EpisodeAutoQueueOutcome: Equatable, Sendable {
     ) async {
         guard !account.isEmpty, isConfigured else { return }
         if !demo, downloads.session == nil {
-            let endpoint = defaults.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL
+            let endpoint = CloudDownloadClient.endpoint(in: defaults)
             downloads.restore(account: account, endpoint: endpoint)
         }
         guard downloads.session != nil else { return }
@@ -807,7 +807,7 @@ enum EpisodeAutoQueueOutcome: Equatable, Sendable {
     ) async -> String? {
         guard !account.isEmpty else { return "请先连接 Google Drive。" }
         if !demo, downloads.session == nil {
-            let endpoint = defaults.string(forKey: "cloudDownload.baseURL") ?? CloudDownloadClient.defaultBaseURL
+            let endpoint = CloudDownloadClient.endpoint(in: defaults)
             downloads.restore(account: account, endpoint: endpoint)
         }
         if downloads.session == nil, let auth {

@@ -70,6 +70,24 @@ final class CloudDownloadTests: XCTestCase {
             XCTAssertEqual(CloudDownloadClient.serverURL(fromBuildSetting: unset), "")
         }
     }
+    func testBackendMoveMigratesOnlyTheConfiguredPreviousService() {
+        let old = "https://old.example/drivecinema"
+        let new = "https://new.example/drivecinema"
+        for saved in [old, old + "/", "  " + old + "/  "] {
+            XCTAssertEqual(CloudDownloadClient.migratedEndpoint(saved: saved, defaultURL: new, previousURL: old), new)
+        }
+        XCTAssertEqual(CloudDownloadClient.migratedEndpoint(saved: nil, defaultURL: new, previousURL: old), new)
+        for custom in ["", "https://custom.example/drivecinema", "https://old.example/other", "https://old.example.attacker.test/drivecinema"] {
+            XCTAssertEqual(CloudDownloadClient.migratedEndpoint(saved: custom, defaultURL: new, previousURL: old), custom)
+        }
+    }
+    func testBackendMoveRequiresExplicitValidHTTPSConfiguration() {
+        let old = "https://old.example/drivecinema"
+        for new in ["", "http://new.example/drivecinema", "https://user:password@new.example/drivecinema", "https://new.example/?token=secret"] {
+            XCTAssertEqual(CloudDownloadClient.migratedEndpoint(saved: old, defaultURL: new, previousURL: old), old)
+        }
+        XCTAssertEqual(CloudDownloadClient.migratedEndpoint(saved: old, defaultURL: "https://new.example", previousURL: ""), old)
+    }
     func testExpiredSessionDoesNotExposeBackendErrorBody() async throws {
         MockURLProtocol.install { _ in (401, [:], Data(#"{"detail":"secret-fixture"}"#.utf8)) }
         do { _ = try await client().jobs(token: "expired"); XCTFail("Expected expired session") }
@@ -136,5 +154,55 @@ final class TransferRateEstimatorTests: XCTestCase {
         XCTAssertNil(try estimator.update([job("uploading", downloaded: 1_000_000, uploaded: 0)], now: start + 5)["job"])
         XCTAssertEqual(try estimator.update([job("uploading", downloaded: 1_000_000, uploaded: 20_000)], now: start + 10)["job"], 4_000)
         XCTAssertNil(try estimator.update([job("uploaded", downloaded: 1_000_000, uploaded: 1_000_000)], now: start + 15)["job"])
+    }
+}
+
+final class FinishedDownloadListingTests: XCTestCase {
+    /// Finished at 2026-11-29T12:00:00Z.
+    private let completed: Double = 1_795_953_600
+    private func job(folder: String?) throws -> CloudDownloadJob {
+        let folderJSON = folder.map { "\"\($0)\"" } ?? "null"
+        let json = #"{"id":"job","name":"Show","state":"uploaded","pendingAction":null,"totalBytes":100,"downloadedBytes":100,"uploadedBytes":100,"downloadProgress":1,"uploadProgress":1,"error":null,"driveFolderID":\#(folderJSON),"cleanupAt":null,"completedAt":\#(completed),"localCleaned":false}"#
+        return try JSONDecoder().decode(CloudDownloadJob.self, from: Data(json.utf8))
+    }
+    private func folder(_ id: String, in parent: String) -> DriveFile {
+        DriveFile(id: id, name: id, mimeType: "application/vnd.google-apps.folder", parents: [parent])
+    }
+    private func video(_ id: String, in parent: String, modified: String) -> DriveFile {
+        DriveFile(id: id, name: id + ".mkv", mimeType: "video/x-matroska", size: "100", modifiedTime: modified, parents: [parent])
+    }
+
+    func testNewFolderCountsOnceDriveListsItsVideo() throws {
+        let job = try job(folder: "movie")
+        let empty = DriveLibrarySnapshot(files: [], artwork: [], folders: [folder("movie", in: "downloads")])
+        XCTAssertFalse(job.isListed(in: empty, root: "downloads"), "Drive has not listed the upload yet")
+        let listed = DriveLibrarySnapshot(files: [video("film", in: "movie", modified: "2026-11-29T11:58:10.120Z")], artwork: [],
+                                          folders: [folder("movie", in: "downloads")])
+        XCTAssertTrue(job.isListed(in: listed, root: "downloads"))
+    }
+
+    func testEpisodeInSeriesFolderNeedsItsOwnVideo() throws {
+        let job = try job(folder: "series")
+        let folders = [folder("series", in: "downloads"), folder("season", in: "series")]
+        let earlier = video("e01", in: "season", modified: "2026-11-28T09:00:00Z")
+        XCTAssertFalse(job.isListed(in: DriveLibrarySnapshot(files: [earlier], artwork: [], folders: folders), root: "downloads"),
+                       "An episode downloaded before does not stand for this one")
+        let latest = video("e02", in: "season", modified: "2026-11-29T11:59:30Z")
+        XCTAssertTrue(job.isListed(in: DriveLibrarySnapshot(files: [earlier, latest], artwork: [], folders: folders), root: "downloads"))
+    }
+
+    func testOtherFilesAndFoldersDoNotCount() throws {
+        let job = try job(folder: "movie")
+        let folders = [folder("movie", in: "downloads"), folder("other", in: "downloads")]
+        let subtitle = DriveFile(id: "sub", name: "film.srt", mimeType: "text/plain", modifiedTime: "2026-11-29T11:59:00Z", parents: ["movie"])
+        let elsewhere = video("other-film", in: "other", modified: "2026-11-29T11:59:00Z")
+        XCTAssertFalse(job.isListed(in: DriveLibrarySnapshot(files: [subtitle, elsewhere], artwork: [], folders: folders), root: "downloads"))
+    }
+
+    func testNothingToWaitForOutsideTheScannedFolder() throws {
+        // Moved or deleted in Drive, or from a server that does not report folders.
+        let snapshot = DriveLibrarySnapshot(files: [], artwork: [], folders: [folder("movie", in: "downloads")])
+        XCTAssertTrue(try job(folder: "moved").isListed(in: snapshot, root: "downloads"))
+        XCTAssertTrue(try job(folder: nil).isListed(in: snapshot, root: "downloads"))
     }
 }

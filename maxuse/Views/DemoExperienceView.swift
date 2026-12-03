@@ -10,15 +10,15 @@ enum DemoLibrary {
     static func metadata(index: Int, kind: MediaKind? = nil) -> MediaMetadata {
         let index = min(max(0, index), titles.count - 1)
         return MediaMetadata(id: index + 1, kind: kind ?? (index >= 4 ? .tv : .movie), title: titles[index],
-            overview: "DriveCinema 原创抽象影像示例。所有条目播放同一段内置的 12 秒原创片段。文件、资料匹配、共享权限、下载上传及同步均在本机模拟，可实际操作；不访问 Google Drive，不提供商业影视资源。退出体验后清除本次数据。",
+            overview: "所有条目播放同一段内置的 12 秒原创片段。各项在线服务由本机模拟，退出体验后清除本次数据。",
             year: "2026", posterPath: "demo:\(index)", backdropPath: "demo:\(index)",
             genres: ["原创示例", "抽象影像"], cast: [], fetchedAt: .now)
     }
     static var driveFiles: [DriveFile] {
         let size = videoURL.flatMap { try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize } ?? 0
         var files = [DriveFile(id: "demo-movies", name: "电影", mimeType: "application/vnd.google-apps.folder", parents: ["root"]),
-                     DriveFile(id: "demo-series", name: "电视剧", mimeType: "application/vnd.google-apps.folder", parents: ["root"]),
-                     DriveFile(id: "demo-downloads", name: "演示下载", mimeType: "application/vnd.google-apps.folder", parents: ["root"])]
+                     DriveFile(id: "demo-series", name: "电视剧", mimeType: "application/vnd.google-apps.folder", parents: ["root"])]
+        files.append(DriveFile(id: "demo-downloads", name: "演示下载", mimeType: "application/vnd.google-apps.folder", parents: ["root"]))
         for (index, title) in titles.enumerated() {
             let series = index >= 4
             for episode in 1...(series ? 3 : 1) {
@@ -109,7 +109,7 @@ struct DemoExperienceView: View {
                 ContentView()
                         .safeAreaInset(edge: .bottom) {
                             HStack {
-                                Text("免登录体验 · 云端操作为本机模拟").font(.caption)
+                                Text("免登录体验 · 在线服务均为本机模拟").font(.caption)
                                 Spacer()
                                 Button("结束体验") { dismiss() }.font(.subheadline.weight(.medium))
                             }.padding().background(.ultraThinMaterial)

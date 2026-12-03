@@ -99,6 +99,46 @@ struct CloudDownloadJob: Codable, Identifiable, Equatable, Sendable {
     }
 }
 
+extension CloudDownloadJob {
+    /// Whether a scan of the download folder `root` listed a video this finished task uploaded. Drive can
+    /// list a new file a little after the server reports the upload; such a scan is repeated. An episode
+    /// joins the folder of its series, so a video counts only if Drive changed it around the time the
+    /// task finished, not when an earlier episode arrived.
+    func isListed(in snapshot: DriveLibrarySnapshot, root: String) -> Bool {
+        guard let folder = driveFolderID else { return true }
+        let parents = Dictionary(snapshot.folders.map { ($0.id, $0.parents?.first) }, uniquingKeysWith: { first, _ in first })
+        // A folder outside this root (moved away in Drive) is nothing this scan can wait for.
+        guard folder == root || parents.keys.contains(folder) else { return true }
+        func inFolder(_ file: DriveFile) -> Bool {
+            var current = file.parents?.first
+            var seen: Set<String> = []
+            while let id = current, seen.insert(id).inserted {
+                if id == folder { return true }
+                if id == root { return false }
+                current = parents[id] ?? nil
+            }
+            return false
+        }
+        let since = completedAt.map { Date(timeIntervalSince1970: $0 - Self.listingWindow) }
+        return snapshot.files.contains { file in
+            guard file.isVideo, inFolder(file) else { return false }
+            guard let since, let modified = file.modifiedTime.flatMap(Self.driveDate) else { return true }
+            return modified >= since
+        }
+    }
+
+    /// How long before the reported completion a task's last video may have finished uploading.
+    static let listingWindow: TimeInterval = 10 * 60
+
+    private static func driveDate(_ value: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: value) { return date }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: value)
+    }
+}
+
 /// Reconciles optimistic local actions against overlapping server polls using monotonic
 /// sequence numbers so stale polls never resurrect deleted tasks or overwrite in-flight changes.
 struct CloudDownloadListState: Sendable {
@@ -338,11 +378,22 @@ actor CloudDownloadClient {
     /// Server set at build time through `DRIVECINEMA_SERVER` (host and path, no scheme);
     /// empty when not configured, so the user enters an address in Settings.
     static let defaultBaseURL = serverURL(fromBuildSetting: Bundle.main.object(forInfoDictionaryKey: "DriveCinemaServer") as? String)
+    static let previousBaseURL = serverURL(fromBuildSetting: Bundle.main.object(forInfoDictionaryKey: "DriveCinemaPreviousServer") as? String)
     static func serverURL(fromBuildSetting value: String?) -> String {
         let trimmed = (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard !trimmed.isEmpty, !trimmed.contains("$(") else { return "" }
         return trimmed.contains("://") ? trimmed : "https://" + trimmed
+    }
+    /// A build can move its own backend without replacing a user-configured service.
+    /// Sessions stay scoped to their original endpoint; the new endpoint requires authorization.
+    static func migratedEndpoint(saved: String?, defaultURL: String, previousURL: String) -> String {
+        guard let saved else { return defaultURL }
+        guard !previousURL.isEmpty, !defaultURL.isEmpty,
+              let old = try? validatedBaseURL(previousURL),
+              let current = try? validatedBaseURL(saved), current == old,
+              let replacement = try? validatedBaseURL(defaultURL) else { return saved }
+        return replacement.absoluteString
     }
     private let baseURL: URL
     private let session: URLSession
@@ -477,5 +528,16 @@ actor CloudDownloadClient {
             }
         }
         throw CinemaError.invalidResponse
+    }
+}
+
+extension CloudDownloadClient {
+    /// The cloud-download server to use: the saved address, else the build-time default.
+    static func endpoint(in defaults: UserDefaults, defaultURL: String = defaultBaseURL,
+                         previousURL: String = previousBaseURL) -> String {
+        let saved = defaults.string(forKey: "cloudDownload.baseURL")
+        let resolved = migratedEndpoint(saved: saved, defaultURL: defaultURL, previousURL: previousURL)
+        if let saved, saved != resolved { defaults.set(resolved, forKey: "cloudDownload.baseURL") }
+        return resolved
     }
 }

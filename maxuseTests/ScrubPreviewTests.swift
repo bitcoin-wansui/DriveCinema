@@ -261,20 +261,27 @@ import UIKit
         XCTAssertNotEqual(four, two)
     }
 
-    func testLongDurationQuantizationReusesFiveSecondBuckets() async throws {
-        let url = try XCTUnwrap(DemoLibrary.videoURL)
+    func testLongVideoShowsOneFramePerThirtySecondSegment() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ScrubSegments-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("long.mp4")
+        try await Self.writeMultiKeyframeMP4(to: url, durationSeconds: 90)
         let preview = VLCScrubPreview()
         defer { preview.stop() }
         preview.prepare(url: url, duration: 7200)
 
         _ = try await captureFrame(preview, at: 1.0)
         let seeksAfterFirst = preview.probeSeekCount
-        _ = try await captureFrame(preview, at: 4.2)
-        XCTAssertEqual(preview.probeSeekCount, seeksAfterFirst, "Timestamps in the same 5s bucket must reuse cached frame")
-        _ = try await captureFrame(preview, at: 5.5)
+        _ = try await captureFrame(preview, at: 29.5)
+        XCTAssertEqual(preview.probeSeekCount, seeksAfterFirst, "Positions in one 30 s segment share its frame")
+        _ = try await captureFrame(preview, at: 31)
         XCTAssertEqual(preview.probeSeekCount, seeksAfterFirst + 1)
-        _ = try await captureFrame(preview, at: 8.9)
+        _ = try await captureFrame(preview, at: 59.9)
         XCTAssertEqual(preview.probeSeekCount, seeksAfterFirst + 1)
+        XCTAssertEqual(VLCScrubPreview.segmentLength(duration: 7200), 30)
+        XCTAssertEqual(VLCScrubPreview.segmentLength(duration: 2700), 30)
+        XCTAssertEqual(VLCScrubPreview.segmentLength(duration: 60), 6, "A one-minute clip keeps ten frames")
     }
 
     func testLoopbackURLThroughPersistentVLCSession() async throws {
