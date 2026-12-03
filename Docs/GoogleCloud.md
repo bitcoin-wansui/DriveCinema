@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | iPhone / iPad / Mac App 登录 | iOS 类型的 OAuth 客户端 | `Config/Local.xcconfig` 的 `GOOGLE_CLIENT_ID`、`GOOGLE_REVERSED_CLIENT_ID` |
 | 云端下载服务（可选） | Web 类型的 OAuth 客户端（同一个项目） | 服务器的 `Server/config/google-web-client.json` |
-| Android App（开发中） | Android 类型的 OAuth 客户端（同一个项目） | 见文末 |
+| Android App | Android 类型的 OAuth 客户端（同一个项目） | `android/drivecinema.properties` 的 `applicationId`，见文末 |
 
 **所有客户端必须建在同一个项目里。** 云端下载时，App 先在手机上取得一次性授权码，再交给服务器用 Web 客户端换取凭据；Google 只允许同一项目里的客户端这样配合。
 
@@ -108,4 +108,20 @@ open maxuse.xcodeproj
 
 ## Android 客户端
 
-Android 版还在开发。发布后，自己编译 Android 版需要在同一个项目里再建一个 **Android** 类型的客户端：填应用包名，以及签名证书的 SHA-1 指纹（`keytool -list -v -keystore <你的 keystore>` 可以查到）。Debug 和 Release 用不同的签名证书，就要各建一个客户端。
+Android 版通过 Google Play 服务授权，Google 按 **包名 + 签名证书** 识别 App，代码和配置里都不用填客户端 ID。
+
+1. 在 `android/drivecinema.properties`（从 `.example` 复制）里写自己的包名，如 `applicationId=com.yourname.drivecinema`。
+2. 查签名证书的 SHA-1。Debug 包用本机的调试证书：
+
+   ```sh
+   keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep SHA1
+   ```
+
+   Release 包用 `android/keystore.properties` 里的 keystore：`keytool -list -v -keystore <keystore 文件> -alias <别名>`。
+3. **Clients → Create client**，类型选 **Android**，填包名和 SHA-1。Debug 和 Release 的证书不同，各建一个客户端。
+4. 第 1 步启用的 Drive API、第 3 步的 Test users、第 4 步的权限对 Android 同样适用。
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| 「Google 授权配置不匹配」（错误码 10） | 包名或 SHA-1 和项目里的 Android 客户端对不上，或客户端建在了别的项目 |
+| 「这台设备没有可用的 Google Play 服务」 | 设备或模拟器没有 Google Play；模拟器请选带 Google Play 的系统镜像 |

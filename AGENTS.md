@@ -7,6 +7,7 @@
 ```sh
 swift test                                                    # Core（maxuse/Core，测试在 Tests/）
 (cd Server && .venv/bin/python -m pytest -q)                  # 云端下载服务
+(cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug)   # Android（JDK 17+）
 xcodebuild test -project maxuse.xcodeproj -scheme maxuse \
   -destination 'platform=iOS Simulator,id=<模拟器 ID>' -derivedDataPath .build/xcode-signed
 xcodebuild test -project maxuse.xcodeproj -scheme maxuseMac \
@@ -17,6 +18,7 @@ xcodebuild test -project maxuse.xcodeproj -scheme maxuseMac \
 - `ScreenshotTourTests` 把各主要页面截图写到 `.build/shots/latest`，改界面后用它目视检查。
 - App 测试目标（`maxuseTests/`）按目录自动收录文件，新增测试文件无需改工程。
 - 播放相关用例偶发整批失败（模拟器容器内找不到测试视频），先原样重跑一次再判断。
+- Android 的文件名解析 `android/.../library/FilenameParser.kt` 是 iOS `FilenameParser` 的移植，测试用例相同；改其中一边的规则时两边一起改。Android 登录按包名 + 签名证书识别，没有 Google Play 服务的模拟器无法登录。
 
 ## 发布安装包
 

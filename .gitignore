@@ -23,3 +23,13 @@ Server/deploy/publish_*.py
 Docs/Validation.md
 *.local.md
 maxuse.xcodeproj/xcshareddata/xcodecloud/
+# Android
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/drivecinema.properties
+android/keystore.properties
+android/*.jks
+android/.idea/

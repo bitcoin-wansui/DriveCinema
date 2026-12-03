@@ -1,0 +1,4 @@
+# Copy to drivecinema.properties (not in Git).
+# Application ID registered with your Google "Android" OAuth client, together with the SHA-1 of
+# the keystore that signs the build (see Docs/GoogleCloud.md).
+applicationId=com.yourname.drivecinema

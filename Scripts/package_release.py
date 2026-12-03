@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
 """Build the installers published on GitHub Releases.
 
-  ios  an unsigned .ipa that users sign themselves (AltStore, SideStore, Sideloadly, ...)
-  mac  a Developer ID signed, notarized and stapled .dmg
+  ios      an unsigned .ipa that users sign themselves (AltStore, SideStore, Sideloadly, ...)
+  mac      a Developer ID signed, notarized and stapled .dmg
+  android  a release .apk signed with the keystore in android/keystore.properties
 
-Both use the Google client in Config/Local.xcconfig, so people who install them can connect
-Google Drive without creating their own Google Cloud project. Personal presets never ship:
-the cloud-download server, the source index and every preset key are blanked here.
+The Apple builds use the Google client in Config/Local.xcconfig; the Android build is recognised by
+Google through its application ID and signing certificate (android/drivecinema.properties). Either
+way people who install them can connect Google Drive without creating their own Google Cloud
+project. Personal presets never ship: the cloud-download server, the source index and every preset
+key are blanked here.
 
   python3 Scripts/package_release.py ios
   python3 Scripts/package_release.py mac --notary-profile drivecinema
+  python3 Scripts/package_release.py android
 
 The Mac build is signed by Xcode's automatic Developer ID signing (the Xcode account must be
 allowed to use Developer ID certificates) and notarized with a notarytool profile created once by
   xcrun notarytool store-credentials drivecinema --apple-id <Apple ID> --team-id <Team ID>
 """
 import argparse
+import json
 import pathlib
 import plistlib
 import shutil
@@ -114,9 +119,30 @@ def package_mac(profile: str, notarize: bool) -> None:
     print(f'Mac disk image: {dmg}' + ('' if notarize else ' (app not notarized)'))
 
 
+def package_android() -> None:
+    android = root / 'android'
+    for name in ('drivecinema.properties', 'keystore.properties'):
+        if not (android / name).is_file():
+            sys.exit(f'android/{name} is missing (copy android/{name}.example)')
+    if 'com.example.' in (android / 'drivecinema.properties').read_text():
+        sys.exit('Set your own applicationId in android/drivecinema.properties')
+    print('+ ./gradlew :app:assembleRelease', flush=True)
+    subprocess.run(['./gradlew', '--no-daemon', ':app:assembleRelease'], cwd=android, check=True)
+    built = android / 'app' / 'build' / 'outputs' / 'apk' / 'release'
+    metadata = json.loads((built / 'output-metadata.json').read_text())
+    element = metadata['elements'][0]
+    apk = built / element['outputFile']
+    if 'unsigned' in apk.name:
+        sys.exit('The release APK is unsigned; check android/keystore.properties')
+    output.mkdir(parents=True, exist_ok=True)
+    target = output / f"DriveCinema-{element['versionName']}.apk"
+    shutil.copy2(apk, target)
+    print(f'Android APK: {target}')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('platform', choices=['ios', 'mac', 'all'])
+    parser.add_argument('platform', choices=['ios', 'mac', 'android', 'all'])
     parser.add_argument('--notary-profile', default='drivecinema', help='notarytool keychain profile')
     parser.add_argument('--skip-notarize', action='store_true', help='sign the Mac build without notarizing it')
     args = parser.parse_args()
@@ -124,6 +150,8 @@ def main() -> None:
         package_ios()
     if args.platform in ('mac', 'all'):
         package_mac(args.notary_profile, not args.skip_notarize)
+    if args.platform in ('android', 'all'):
+        package_android()
 
 
 if __name__ == '__main__':

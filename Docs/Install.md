@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | iPhone / iPad | `DriveCinema-<版本>.ipa` | 未签名，需要自己签名安装，见下文 |
 | Mac（macOS 15 及以上） | `DriveCinema-<版本>-mac.dmg` | 已签名并经过 Apple 公证，打开后把 DriveCinema 拖进「应用程序」即可 |
-| Android | 开发中 | |
+| Android 8.0 及以上 | `DriveCinema-<版本>.apk` | 已签名，下载后直接安装（需要允许「安装未知应用」） |
 
 安装包使用作者的 Google 应用登录，**不需要自己配置 Google Cloud**。安装包里没有预设云端下载服务器、片源索引或任何 Key。
 
@@ -37,6 +37,10 @@ iOS 不允许直接安装未签名的 App，需要用你自己的 Apple ID 签�
 ## Mac
 
 打开 dmg，把 DriveCinema 拖进「应用程序」。安装包经过 Apple 公证，双击即可打开。
+
+## Android
+
+下载 apk 后点开安装，系统询问时允许浏览器或文件管理器「安装未知应用」。手机需要有 Google Play 服务才能登录 Google。Android 版目前支持浏览 Drive、影视库、海报和播放，多端同步、云端下载等功能还在开发，见 [android/README.md](../android/README.md)。
 
 ## 第一次登录 Google
 

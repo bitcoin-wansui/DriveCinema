@@ -20,10 +20,10 @@ DriveCinema 是播放器和下载工具，**不提供、也不内置任何影视
 
 两种方式任选：
 
-- **直接安装**：到 [Releases](https://github.com/bitcoin-wansui/DriveCinema/releases) 下载 iPhone / iPad 的 `.ipa`（未签名，用 Sideloadly、AltStore 等工具自己签名安装）或 Mac 的 `.dmg`（已签名公证）。安装包使用作者的 Google 应用，不需要自己配置 Google Cloud。步骤和限制见 [Docs/Install.md](Docs/Install.md)。
+- **直接安装**：到 [Releases](https://github.com/bitcoin-wansui/DriveCinema/releases) 下载 iPhone / iPad 的 `.ipa`（未签名，用 Sideloadly、AltStore 等工具自己签名安装）、Mac 的 `.dmg`（已签名公证）或 Android 的 `.apk`。安装包使用作者的 Google 应用，不需要自己配置 Google Cloud。步骤和限制见 [Docs/Install.md](Docs/Install.md)。
 - **自己编译**：用你自己的 Google 应用，所有功能都可用，包括连接自己部署的云端下载服务。按下面的「快速开始」操作，Google 部分详见 [Docs/GoogleCloud.md](Docs/GoogleCloud.md)。
 
-Android 版正在开发。
+Android 版（`android/`，Kotlin + Jetpack Compose）已有浏览 Drive、影视库、海报和播放，其余功能分阶段补上，见 [android/README.md](android/README.md)。
 
 ## 功能
 
@@ -53,6 +53,7 @@ iPhone / Mac App ──(Google 授权，直接读写)──▶ 你的 Google Dri
 | 目录 | 内容 |
 | --- | --- |
 | `maxuse/` | App 源码（iOS / iPadOS 18+、macOS 15+），`maxuse/Core` 是平台无关的核心逻辑 |
+| `android/` | Android App（Kotlin / Jetpack Compose / Media3，Android 8.0+），见 [android/README.md](android/README.md) |
 | `Server/` | 云端下载服务（Python / FastAPI + Transmission），见 [Server/README.md](Server/README.md) |
 | `Config/` | 编译配置；你的 Key 放在不入库的 `Config/Local.xcconfig` |
 | `Docs/` | 各功能的实现细节：[Details.md](Docs/Details.md)、[分享](Docs/DriveSharing.md)、[投屏](Docs/Casting.md)、[下载节点](Docs/DownloadNode-VPS.md) |
@@ -149,6 +150,7 @@ open maxuse.xcodeproj
 
 ```sh
 swift test                                                    # Core
+(cd android && ./gradlew :app:testDebugUnitTest)                # Android
 (cd Server && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest && .venv/bin/python -m pytest -q)
 xcodebuild test -project maxuse.xcodeproj -scheme maxuse \
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro' -derivedDataPath .build/xcode-signed
@@ -163,6 +165,7 @@ iOS 模拟器测试需要签名（填好 `DRIVECINEMA_TEAM_ID`），否则读写
 ```sh
 python3 Scripts/package_release.py ios
 python3 Scripts/package_release.py mac --notary-profile <notarytool 配置名>
+python3 Scripts/package_release.py android                     # 需要 android/keystore.properties
 ```
 
 脚本使用 `Config/Local.xcconfig` 里的 Google 客户端，并清空云端下载服务器、片源索引和所有预设 Key，安装包里不会带上个人配置。
