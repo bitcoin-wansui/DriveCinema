@@ -82,17 +82,11 @@ import Combine
         localPlaybackScope = SecurityScopedAccess(url, stop: stopSecurityScopedAccess)
     }
     #endif
-    struct InFlightDeletion {
-        let token: UUID
-        let accountID: String
-        let fileID: String
-        let previousRootIDs: [String]
+    /// Files the user removed from the library; scans and sync skip them, Drive keeps them.
+    func removedFileIDs(for account: String) -> Set<String> {
+        Set(preferences.stringArray(forKey: Self.removedFilesKey + account) ?? [])
     }
-    var inFlightDeletions: [String: InFlightDeletion] = [:]
-    var deletionTasks: [UUID: Task<Void, Never>] = [:]
-    func inFlightDeletedFileIDs(for account: String) -> Set<String> {
-        Set(inFlightDeletions.values.filter { $0.accountID == account }.map(\.fileID))
-    }
+    static let removedFilesKey = "library.removedFiles."
     private var scanJobs: [String: Task<Void, Never>] = [:]
     private var observers: Set<AnyCancellable> = []
     private var posterJob: Task<Void, Never>?
@@ -231,7 +225,6 @@ import Combine
         posterMatchSummary = nil
         artwork.clear()
         scanJobs.values.forEach { $0.cancel() }; scanJobs.removeAll(); scanningRoots.removeAll(); scanProgress.removeAll()
-        deletionTasks.values.forEach { $0.cancel() }; deletionTasks.removeAll(); inFlightDeletions.removeAll()
         auth.signOut()
         cloudDownloads.restore(account: nil, endpoint: CloudDownloadClient.endpoint(in: preferences))
         cloudDownloads.clearCache()
@@ -278,7 +271,7 @@ import Combine
                     root: root,
                     context: context,
                     defaults: preferences,
-                    excludingFileIDs: inFlightDeletedFileIDs(for: root.accountID)
+                    excludingFileIDs: removedFileIDs(for: root.accountID)
                 )
                 if let finishedDownloads { recordIndexedDownloads(finishedDownloads, in: files, root: root.folderID, account: account) }
                 autoMatchPosters(context: context)

@@ -59,7 +59,7 @@ import SwiftData
     func testOptionalDownloadsAcceptRequiredScopesAndRestoreWithoutAnotherConsentFlow() async throws {
         XCTAssertEqual(Set(GoogleAuthService.cloudDownloadScopes), [GoogleAuthService.driveScope, GoogleAuthService.driveWriteScope])
         XCTAssertTrue(GoogleAuthService.hasCloudDownloadPermissions([GoogleAuthService.driveScope, GoogleAuthService.driveWriteScope]))
-        XCTAssertTrue(GoogleAuthService.hasCloudDownloadPermissions([GoogleAuthService.driveSharingScope]))
+        XCTAssertTrue(GoogleAuthService.hasCloudDownloadPermissions([GoogleAuthService.legacyFullDriveScope]))
         XCTAssertFalse(GoogleAuthService.hasCloudDownloadPermissions([GoogleAuthService.driveScope]))
         XCTAssertFalse(GoogleAuthService.hasCloudDownloadPermissions([GoogleAuthService.driveWriteScope, GoogleAuthService.syncScope]))
         let account = "login-fixture-" + UUID().uuidString
@@ -247,7 +247,7 @@ import SwiftData
         }
     }
 
-    func testLibraryDeletionAppliesLocalCleanupOnCancellationAndRefreshesCloudJobs() async throws {
+    func testRemovingFromLibraryCleansUpLocallyAndRefreshesCloudJobs() async throws {
         let app = AppModel(demo: true)
         let container = try ModelContainer(for: LibraryRoot.self, IndexedFile.self, MediaItem.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
@@ -265,50 +265,18 @@ import SwiftData
         let cacheKey = DriveDirectoryCache.Key(account: DemoLibrary.account, parent: "demo-series", search: "", page: nil)
         await app.drive.directoryCache.store(DrivePage(files: [ep1Drive, ep2Drive], nextPageToken: nil), for: cacheKey)
 
-        // Delete ep1 and verify playingFile, missing flag, and directory cache are all cleaned up.
+        // Remove ep1 and verify playingFile and the missing flag; Drive and its directory cache are untouched.
         let entry = LibraryEntry(id: "test-series", files: [ep1], metadata: nil)
         let plan = LibraryDeletionPlan(entry: entry, allFiles: [ep1, ep2], downloads: app.cloudDownloads, submittedHashes: [])
         app.playingFile = ep1
-        let result = try await app.trashRemotely(plan, context: context)
-        XCTAssertNil(result.failure)
-        XCTAssertEqual(result.removed.map(\.fileID), ["demo-4-1"])
+        await app.removeFromLibrary(plan, context: context).value
         XCTAssertNil(app.playingFile)
         XCTAssertTrue(ep1.missing)
         XCTAssertFalse(ep2.missing)
         let cachedAfter = await app.drive.directoryCache.entry(for: cacheKey)
-        XCTAssertNil(cachedAfter)
-        // Verify cloudDownloads was refreshed by trashRemotely (jobs populated from DemoServiceStore).
+        XCTAssertNotNil(cachedAfter)
+        // Cloud jobs were refreshed to find the ones that produced the removed files.
         XCTAssertFalse(app.cloudDownloads.jobs.isEmpty)
-    }
-
-    func testTrashFilesConcurrentlyBoundsConcurrencyAndReportsOnlyFailedItems() async throws {
-        let lock = NSLock()
-        var currentActive = 0
-        var maxActive = 0
-        LoginFixtureProtocol.handler = { request in
-            lock.lock()
-            currentActive += 1
-            if currentActive > maxActive { maxActive = currentActive }
-            lock.unlock()
-            Thread.sleep(forTimeInterval: 0.03)
-            lock.lock()
-            currentActive -= 1
-            lock.unlock()
-            let id = request.url!.lastPathComponent
-            if id == "fail-item" { return (500, #"{"error":"server"}"#) }
-            if id == "gone-item" { return (404, #"{"error":"not found"}"#) }
-            return (200, #"{"id":"\#(id)","trashed":true}"#)
-        }
-        let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [LoginFixtureProtocol.self]
-        let drive = DriveClient(tokens: StaticTokenProvider(), session: URLSession(configuration: config))
-        let ids = ["ok-1", "ok-2", "fail-item", "gone-item", "ok-3", "ok-4", "ok-5", "ok-6"]
-        let items: [(index: Int, file: DriveFile?)] = ids.enumerated().map { idx, id in
-            (idx, DriveFile(id: id, name: "\(id).mkv", mimeType: "video/mkv"))
-        }
-        let failures = await AppModel.trashFilesConcurrently(items, using: drive, maxConcurrency: 4)
-        XCTAssertEqual(Array(failures.keys), [2], "404 must be treated as success and only HTTP 500 must fail")
-        XCTAssertLessThanOrEqual(maxActive, 4, "Concurrent Drive trash must stay bounded to 4")
     }
 
     func testSupersededPauseOverriddenByDeleteDoesNotFlashErrorOrResurrectJob() async throws {

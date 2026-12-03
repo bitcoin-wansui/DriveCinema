@@ -11,14 +11,12 @@ import Combine
 @MainActor
 final class GoogleAuthService: ObservableObject, AccessTokenProvider, DriveDirectoryCacheHost {
     static let driveScope = "https://www.googleapis.com/auth/drive.readonly"
-    /// Existing scanned files need broader access to change their sharing permissions.
-    /// Included in the unified login consent; old sessions can upgrade when needed.
-    static let driveSharingScope = "https://www.googleapis.com/auth/drive"
+    /// Never requested. Accounts that granted it to an older version can still read with it.
+    static let legacyFullDriveScope = "https://www.googleapis.com/auth/drive"
     static let syncScope = DriveAppDataStore.scope
     @Published private(set) var accountID: String?
     /// Cross-platform sync of keys and watch history uses the hidden Drive appDataFolder.
     @Published private(set) var canSync = false
-    @Published private(set) var canManageSharing = false
     @Published private(set) var displayName = ""
     @Published private(set) var isRestoring = true
     @Published private(set) var isConnecting = false
@@ -49,7 +47,7 @@ final class GoogleAuthService: ObservableObject, AccessTokenProvider, DriveDirec
         else {
             if accountID == nil, isConfigured, let saved = Self.savedIdentity() {
                 accountID = saved.accountID; displayName = saved.displayName
-                canSync = saved.canSync; canManageSharing = saved.canManageSharing
+                canSync = saved.canSync
             }
             task = Task { await restoreSession() }
             restoreTask = task
@@ -88,7 +86,6 @@ final class GoogleAuthService: ObservableObject, AccessTokenProvider, DriveDirec
         let accountID: String
         let displayName: String
         let canSync: Bool
-        let canManageSharing: Bool
     }
     /// Display state only; tokens stay in the Google SDK's Keychain storage.
     private static let identityKey = "auth.lastIdentity"
@@ -97,7 +94,7 @@ final class GoogleAuthService: ObservableObject, AccessTokenProvider, DriveDirec
     }
 
     /// Connecting a content source does not create an App/cloud-download account.
-    /// Sync, sharing and offline uploads request their extra permissions only when used.
+    /// Sync and offline uploads request their extra permissions only when used.
     static let contentScopes = [driveScope]
     func connectDrive() async throws {
         guard !isConnecting else { return }
@@ -113,7 +110,7 @@ final class GoogleAuthService: ObservableObject, AccessTokenProvider, DriveDirec
         update(result.user)
         try Task.checkCancellation()
         let scopes = result.user.grantedScopes ?? []
-        guard scopes.contains(Self.driveScope) || scopes.contains(Self.driveSharingScope) else {
+        guard scopes.contains(Self.driveScope) || scopes.contains(Self.legacyFullDriveScope) else {
             throw CinemaError.configuration("尚未允许读取 Google Drive，无法浏览和播放云端视频。")
         }
     }
@@ -129,29 +126,6 @@ final class GoogleAuthService: ObservableObject, AccessTokenProvider, DriveDirec
         let result = try await user.addScopes([Self.syncScope], presenting: presenter)
         update(result.user)
         guard canSync else { throw CinemaError.configuration("尚未允许保存应用配置，多端同步未开启。") }
-    }
-
-    func enableVideoSharing(account: String) async throws {
-        try await enableFullDriveAccess(account: account, denied: "未授予共享管理权限。你仍可在 Google Drive 中手动开启链接共享。")
-    }
-
-    /// Moving scanned files to the Drive trash needs the same full Drive scope as sharing.
-    func enableDriveDeletion(account: String) async throws {
-        try await enableFullDriveAccess(account: account, denied: "未授予 Drive 管理权限，无法把文件移到 Google Drive 回收站。")
-    }
-
-    private func enableFullDriveAccess(account: String, denied: String) async throws {
-        guard !isConnecting else { throw CinemaError.configuration("正在连接 Google Drive，请稍后重试。") }
-        guard let user = GIDSignIn.sharedInstance.currentUser, accountID == account, user.userID == account else { throw CinemaError.notSignedIn }
-        if user.grantedScopes?.contains(Self.driveSharingScope) == true { return }
-        guard let presenter = Self.presenter() else { throw CinemaError.configuration("无法找到授权窗口，请稍后重试。") }
-        isConnecting = true; defer { isConnecting = false }
-        let result = try await user.addScopes([Self.driveSharingScope], presenting: presenter)
-        guard accountID == account, result.user.userID == account else { throw CinemaError.notSignedIn }
-        update(result.user)
-        guard result.user.grantedScopes?.contains(Self.driveSharingScope) == true else {
-            throw CinemaError.configuration(denied)
-        }
     }
 
     func client(for account: String) -> DriveClient {
@@ -178,7 +152,7 @@ final class GoogleAuthService: ObservableObject, AccessTokenProvider, DriveDirec
         epoch += 1
         refreshTask?.cancel(); refreshTask = nil; lastToken = nil
         invalidateClients()
-        accountID = nil; displayName = ""; canSync = false; canManageSharing = false
+        accountID = nil; displayName = ""; canSync = false
         if !fixtureIdentity { UserDefaults.standard.removeObject(forKey: Self.identityKey) }
     }
 
@@ -208,7 +182,7 @@ final class GoogleAuthService: ObservableObject, AccessTokenProvider, DriveDirec
         // Requests made with the saved identity wait for (or retry) the Google session restore.
         if GIDSignIn.sharedInstance.currentUser == nil, accountID != nil, !fixtureIdentity { await restore() }
         guard let user = GIDSignIn.sharedInstance.currentUser, let accountID, user.userID == accountID,
-              (user.grantedScopes?.contains(Self.driveScope) == true || user.grantedScopes?.contains(Self.driveSharingScope) == true) else { throw CinemaError.notSignedIn }
+              (user.grantedScopes?.contains(Self.driveScope) == true || user.grantedScopes?.contains(Self.legacyFullDriveScope) == true) else { throw CinemaError.notSignedIn }
         if let refreshTask { return try await refreshTask.value }
         // Concurrent 401s for the old token share one refresh, including late arrivals.
         if forceRefresh, let rejectedToken, let lastToken, rejectedToken != lastToken { return lastToken }
@@ -249,9 +223,8 @@ final class GoogleAuthService: ObservableObject, AccessTokenProvider, DriveDirec
         invalidateClients(keeping: user.userID)
         accountID = user.userID
         canSync = user.grantedScopes?.contains(Self.syncScope) == true
-        canManageSharing = user.grantedScopes?.contains(Self.driveSharingScope) == true
         displayName = user.profile?.name ?? "Google 账号"
-        let saved = SavedIdentity(accountID: user.userID ?? "", displayName: displayName, canSync: canSync, canManageSharing: canManageSharing)
+        let saved = SavedIdentity(accountID: user.userID ?? "", displayName: displayName, canSync: canSync)
         if !saved.accountID.isEmpty, let data = try? JSONEncoder().encode(saved) {
             UserDefaults.standard.set(data, forKey: Self.identityKey)
         }
@@ -311,7 +284,7 @@ extension GoogleAuthService: CloudDownloadAuthorizing {
     static let cloudDownloadScopes = [driveScope, driveWriteScope]
     static func hasCloudDownloadPermissions(_ scopes: [String]) -> Bool {
         // Google may normalize narrower Drive scopes when full Drive access is granted.
-        scopes.contains(driveSharingScope) || (scopes.contains(driveScope) && scopes.contains(driveWriteScope))
+        scopes.contains(legacyFullDriveScope) || (scopes.contains(driveScope) && scopes.contains(driveWriteScope))
     }
     func signIn(serverClientID: String) async throws -> String {
         guard !isConnecting else { throw CinemaError.configuration("正在连接 Google Drive，请稍后重试。") }

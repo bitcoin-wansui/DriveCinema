@@ -47,7 +47,7 @@ iOS 不允许直接安装未签名的 App，需要用你自己的 Apple ID 签�
 在影视库或「设置」里点 **连接 Google Drive**：
 
 1. 作者的 Google 应用正在等待 Google 审核，登录页会显示「Google 尚未验证此应用」。点 **高级 → 转至 DriveCinema（不安全）** 继续。
-2. 勾选列出的全部权限。浏览和播放只需要读取 Drive；多端同步、公开分享、删除文件在第一次使用时再单独请求。
+2. 勾选列出的全部权限。浏览和播放只需要读取 Drive；多端同步在开启时再单独请求。App 不会修改或删除 Drive 里已有的文件。
 
 DriveCinema 直接用你的授权访问你自己的 Drive，视频、凭据和观看记录都不经过作者的服务器。各项权限的用途见登录页上的隐私政策链接，以及 [GoogleCloud.md](GoogleCloud.md#4-数据访问权限data-access)。
 

@@ -33,7 +33,7 @@ Android 版（`android/`，Kotlin + Jetpack Compose）已有浏览 Drive、影�
 | 播放 | VLCKit 解码 MKV / MP4 等；音轨、内嵌和外挂字幕（SRT / ASS / VTT）、字幕延迟、倍速、画面比例；拖动时预览画面；看到 95% 自动标记已看 |
 | 离线 | 「提前缓存」把整部影片存到本机，断点续传，离线也能看 |
 | 同步 | 播放进度、已看、收藏、评分、影视目录和 TMDB Token 存在你 Drive 的应用专用隐藏空间，同一 Google 账号的 iPhone 和 Mac 自动同步 |
-| 分享与投屏 | 生成 App 播放链接分享单个视频；Chromecast、DLNA，或在局域网用浏览器 / VLC 打开 |
+| 打开分享的视频与投屏 | 打开别人分享给你的 Drive 视频链接；Chromecast、DLNA，或在局域网用浏览器 / VLC 打开 |
 | 云端下载 | 磁力链接 / 种子 → 你的服务器下载 → 上传到你的 Drive「DriveCinema 下载」→ 自动入库；分开显示下载 / 上传进度，有单任务和每月流量上限 |
 | 片源索引（可选） | App 不内置片源。自行填写一个兼容 TorrentClaw API 的索引服务后，才会出现「浏览」页、片库搜索中的片源、「追加剧集」和看完自动下载下一集 |
 | AI（MCP） | 服务器提供 MCP 端点，Claude 等 AI 工具可用你创建的令牌管理云端下载；App 本身不调用 AI |
@@ -56,7 +56,7 @@ iPhone / Mac App ──(Google 授权，直接读写)──▶ 你的 Google Dri
 | `android/` | Android App（Kotlin / Jetpack Compose / Media3，Android 8.0+），见 [android/README.md](android/README.md) |
 | `Server/` | 云端下载服务（Python / FastAPI + Transmission），见 [Server/README.md](Server/README.md) |
 | `Config/` | 编译配置；你的 Key 放在不入库的 `Config/Local.xcconfig` |
-| `Docs/` | 各功能的实现细节：[Details.md](Docs/Details.md)、[分享](Docs/DriveSharing.md)、[投屏](Docs/Casting.md)、[下载节点](Docs/DownloadNode-VPS.md) |
+| `Docs/` | 各功能的实现细节：[Details.md](Docs/Details.md)、[打开分享的视频](Docs/DriveSharing.md)、[投屏](Docs/Casting.md)、[下载节点](Docs/DownloadNode-VPS.md) |
 
 ## 快速开始
 
@@ -68,7 +68,7 @@ DriveCinema 用你自己的 Google Cloud 项目访问 Drive，不经过开发者
 
 1. 在 [Google Cloud 控制台](https://console.cloud.google.com/) 新建项目，在 API Library 启用 **Google Drive API**。
 2. **Google Auth Platform → Branding / Audience**：填写应用名称和邮箱，用户类型选 External，状态保持 Testing，把要使用的 Google 账号加进 **Test users**。
-3. **Data Access** 加入这些权限：`drive.readonly`（浏览与播放）、`drive.file`（云端下载上传）、`drive.appdata`（多端同步）；要用「公开与分享」再加 `drive`。
+3. **Data Access** 加入这些权限：`drive.readonly`（浏览与播放）、`drive.file`（云端下载上传）、`drive.appdata`（多端同步）。App 不请求完整的 `drive` 权限，不会修改或删除 Drive 里已有的文件。
 4. **Clients → Create client**：
    - **iOS** 类型，Bundle ID 填你在第 3 步里设置的 `DRIVECINEMA_BUNDLE_ID`。记下 Client ID。Mac 版也用这个客户端。
    - 要用云端下载，再建一个 **Web application** 类型，下载它的 JSON（含 client secret，只放在服务器上）。
@@ -133,7 +133,6 @@ open maxuse.xcodeproj
 
 <p>
 <img src="Docs/images/mac-drive-files.jpg" width="49%" alt="浏览 Drive 文件夹">
-<img src="Docs/images/mac-share.jpg" width="49%" alt="公开与分享">
 <img src="Docs/images/mac-cloud-downloads.jpg" width="49%" alt="云端下载">
 <img src="Docs/images/mac-settings.jpg" width="49%" alt="设置">
 </p>

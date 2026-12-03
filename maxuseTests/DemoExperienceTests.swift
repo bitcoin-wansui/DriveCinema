@@ -56,24 +56,6 @@ import SwiftUI
         XCTAssertEqual(try context.fetch(FetchDescriptor<IndexedFile>()).count, indexed.count)
     }
 
-    func testDemoSharingCanPublishImportAndRevokeWithoutGoogleAuthorization() async throws {
-        let app = AppModel(demo: true)
-        let before = try await app.drive.sharingState(id: "demo-0-1")
-        XCTAssertTrue(before.canPublish); XCTAssertFalse(before.isPublic)
-        let created = try await app.drive.publishVideo(id: "demo-0-1")
-        let permission = try XCTUnwrap(created)
-        let published = try await app.drive.sharingState(id: "demo-0-1")
-        XCTAssertTrue(published.isPublic)
-        let duplicate = try await app.drive.publishVideo(id: "demo-0-1")
-        XCTAssertNil(duplicate)
-        try await app.drive.revokePublishedVideo(id: "demo-0-1", permissionID: permission.id)
-        let revoked = try await app.drive.sharingState(id: "demo-0-1")
-        XCTAssertFalse(revoked.isPublic)
-        let other = AppModel(demo: true)
-        let isolated = try await other.drive.sharingState(id: "demo-0-1")
-        XCTAssertFalse(isolated.isPublic)
-    }
-
     func testDemoDownloadsSupportLifecycleAndNewPlayableFiles() async throws {
         let app = AppModel(demo: true)
         let downloads = app.cloudDownloads
@@ -252,7 +234,7 @@ import SwiftUI
         XCTAssertFalse(page2.hasMore)
     }
 
-    func testDemoDeletionTrashesRemotelyPreventsResurrectionClearsPlayingFileAndSkipsMissingSubtitles() async throws {
+    func testRemovingFromLibraryKeepsDriveFilesStopsPlaybackAndSurvivesRescan() async throws {
         let app = AppModel(demo: true)
         let container = try DemoLibrary.container()
         defer { withExtendedLifetime(container) {} }
@@ -281,54 +263,22 @@ import SwiftUI
         XCTAssertEqual(plan.subtitles.map(\.fileID), ["demo-subtitle"])
 
         app.playingFile = movie
-        let result = try await app.trashRemotely(plan, context: context)
-        XCTAssertNil(result.failure)
-        XCTAssertEqual(Set(result.removed.map(\.fileID)), ["demo-0-1", "demo-subtitle"])
-        XCTAssertNil(app.playingFile, "Deleting the currently playing file must stop playback")
+        await app.removeFromLibrary(plan, context: context).value
+        XCTAssertNil(app.playingFile, "Removing the currently playing file must stop playback")
         XCTAssertTrue(movie.missing)
         XCTAssertTrue(subtitle.missing)
+        XCTAssertEqual(app.removedFileIDs(for: DemoLibrary.account), ["demo-0-1", "demo-subtitle"])
 
+        // Drive keeps the files: the app has no permission to change them.
         let listed = try await app.drive.list(parentID: "demo-movies")
-        XCTAssertFalse(listed.files.contains { $0.id == "demo-0-1" || $0.id == "demo-subtitle" })
+        XCTAssertTrue(listed.files.contains { $0.id == "demo-0-1" } && listed.files.contains { $0.id == "demo-subtitle" })
 
-        // Rescanning must not resurrect trashed demo items.
+        // Rescanning must not bring removed items back.
         let root = try XCTUnwrap(context.fetch(FetchDescriptor<LibraryRoot>()).first { $0.folderID == "root" })
         app.scan(root, context: context)
         try await waitUntil { app.scanningRoots.isEmpty }
         XCTAssertTrue(movie.missing)
         XCTAssertTrue(subtitle.missing)
-    }
-
-    func testOptimisticDemoDeletionHidesImmediatelyGuardsInFlightResurrectionAndTrashesInBackground() async throws {
-        let app = AppModel(demo: true)
-        let container = try DemoLibrary.container()
-        defer { withExtendedLifetime(container) {} }
-        let context = container.mainContext
-        app.addRoot(id: "root", name: "演示文件", context: context)
-        try await waitUntil { app.scanningRoots.isEmpty }
-
-        let allFiles = try context.fetch(FetchDescriptor<IndexedFile>())
-        let items = try context.fetch(FetchDescriptor<MediaItem>())
-        let seriesFiles = allFiles.filter { $0.fileID.hasPrefix("demo-4-") }
-        XCTAssertEqual(seriesFiles.count, 3)
-        let entry = try XCTUnwrap(LibraryEntry.group(files: seriesFiles, items: items, defaults: app.preferences).first)
-        let plan = deletionPlan(entry, allFiles: allFiles, app: app)
-
-        app.playingFile = seriesFiles.first
-        let bgTask = app.deleteOptimistically(plan, context: context)
-
-        // Immediately hidden synchronously before remote Drive trash finishes.
-        XCTAssertNil(app.playingFile)
-        XCTAssertTrue(seriesFiles.allSatisfy(\.missing))
-        XCTAssertEqual(app.inFlightDeletedFileIDs(for: DemoLibrary.account), Set(seriesFiles.map(\.fileID)))
-
-        await bgTask.value
-        XCTAssertTrue(app.inFlightDeletions.isEmpty)
-        XCTAssertTrue(seriesFiles.allSatisfy(\.missing))
-        let listed = try await app.drive.list(parentID: "demo-series")
-        for file in seriesFiles {
-            XCTAssertFalse(listed.files.contains { $0.id == file.fileID })
-        }
     }
 
     func testDemoSyncExcludesMissingFiles() async throws {
@@ -388,11 +338,10 @@ import SwiftUI
 
         let entry = try XCTUnwrap(LibraryEntry.group(files: [movie], items: items, defaults: app.preferences).first)
         let plan = deletionPlan(entry, allFiles: allFiles, app: app)
-        let bgTask = app.deleteOptimistically(plan, context: context)
-        await bgTask.value
+        await app.removeFromLibrary(plan, context: context).value
 
         let cachedAfter = await app.mediaSource.isCached(account: DemoLibrary.account, file: driveFile, offset: 0, length: 1024)
-        XCTAssertFalse(cachedAfter, "Deleting a library item must invalidate its MediaDataSource RAM & StreamDiskCache segments")
+        XCTAssertFalse(cachedAfter, "Removing a library item must invalidate its MediaDataSource RAM & StreamDiskCache segments")
         let offlineAfter = await cache.contains(account: DemoLibrary.account, file: driveFile)
         XCTAssertFalse(offlineAfter)
     }

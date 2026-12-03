@@ -90,7 +90,7 @@ import SwiftUI
         XCTAssertTrue(app.showSharedVideoImport)
         XCTAssertEqual(try SharedDriveLink(app.sharedVideoInput).fileID, "shared-video")
         XCTAssertNil(app.auth.accountID)
-        XCTAssertFalse(GoogleAuthService.contentScopes.contains(GoogleAuthService.driveSharingScope))
+        XCTAssertFalse(GoogleAuthService.contentScopes.contains(GoogleAuthService.legacyFullDriveScope))
         let demo = AppModel(demo: true)
         demo.handleURL(try XCTUnwrap(URL(string: "drivecinema://watch?file=shared-video")))
         XCTAssertFalse(demo.showSharedVideoImport)
@@ -110,7 +110,7 @@ import SwiftUI
         XCTAssertEqual(try SharedDriveLink(app.sharedVideoInput).fileID, "latest-video")
     }
 
-    func testSharingFormsFitNarrowPhone() async throws {
+    func testSharedLinkImportFitsNarrowPhone() async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         defer { window.isHidden = true }
@@ -118,7 +118,7 @@ import SwiftUI
         let app = AppModel()
         app.sharedVideoInput = "drivecinema://watch?file=long-file-identifier&resourcekey=long-resource-key-identifier"
         for width in [CGFloat(320), 393] {
-            let views = [AnyView(SharedVideoImportView()), AnyView(VideoSharingView(file: DriveFile(id: "video", name: "分享的影片.2026.1080p.mkv", mimeType: "video/x-matroska")))]
+            let views = [AnyView(SharedVideoImportView())]
             for (index, view) in views.enumerated() {
                 let host = UIHostingController(rootView: view.environmentObject(app).modelContainer(store).preferredColorScheme(.dark))
                 window.rootViewController = host; window.frame = CGRect(x: 0, y: 0, width: width, height: 852)

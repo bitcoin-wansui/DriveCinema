@@ -377,10 +377,6 @@ import SwiftData
         XCTAssertEqual(up.position, 0)
         XCTAssertFalse(up.watched)
 
-        // Only dismiss MediaDetailView when all videos in the entry were removed.
-        XCTAssertFalse(MediaDetailView.shouldDismissAfterDeletion(entryFiles: [up, upgrade], removed: [up]))
-        XCTAssertTrue(MediaDetailView.shouldDismissAfterDeletion(entryFiles: [up, upgrade], removed: [up, upgrade]))
-
         // Re-opening a missing file via update() clears missing flag.
         up.missing = true
         up.rootIDs = []

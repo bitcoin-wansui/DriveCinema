@@ -50,9 +50,8 @@ Testing 状态的限制：
 | `https://www.googleapis.com/auth/drive.readonly` | 浏览目录、读取视频、字幕和图片 | 首次连接 Drive |
 | `https://www.googleapis.com/auth/drive.appdata` | 在 Drive 的应用专用隐藏空间保存观看记录和设置，实现多端同步 | 在设置里开启多端同步时 |
 | `https://www.googleapis.com/auth/drive.file` | 云端下载把文件上传到你 Drive 的「DriveCinema 下载」目录 | 开启云端下载时 |
-| `https://www.googleapis.com/auth/drive` | 公开分享选中的视频、把片库里的文件移到 Drive 回收站 | 第一次分享或删除时 |
 
-`openid`、`email`、`profile` 由 Google 登录自动带上，不用添加。App 每一项都在用到时才单独请求，登录页上请勾选列出的全部权限。
+`openid`、`email`、`profile` 由 Google 登录自动带上，不用添加。App 不请求完整的 `drive` 权限：不会修改、公开或删除 Drive 里已有的文件，「从影视库移除」只影响 App 里的片库。App 每一项都在用到时才单独请求，登录页上请勾选列出的全部权限。
 
 ## 5. 创建 iOS 客户端（iPhone、iPad、Mac 共用）
 

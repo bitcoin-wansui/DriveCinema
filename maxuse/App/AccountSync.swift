@@ -75,7 +75,7 @@ import Combine
     private func snapshot(account: String, context: ModelContext) throws -> (SyncSnapshot, [String: IndexedFile]) {
         var value = SyncSnapshot()
         value.settings = app?.isDemo == true ? SyncedSettings() : Self.localSettings()
-        let inFlight = app?.inFlightDeletedFileIDs(for: account) ?? []
+        let inFlight = app?.removedFileIDs(for: account) ?? []
         let files = try context.fetch(FetchDescriptor<IndexedFile>(predicate: #Predicate { $0.accountID == account && !$0.isSubtitle && !$0.missing }))
             .filter { !inFlight.contains($0.fileID) }
         let byID = Dictionary(files.map { ($0.fileID, $0) }, uniquingKeysWith: { first, _ in first })

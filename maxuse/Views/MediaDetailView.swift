@@ -13,13 +13,11 @@ struct MediaDetailView: View {
     @State private var expanded = false
     @State private var matching = false
     @State private var fileInfo = false
-    @State private var sharingFile: DriveFile?
     @State private var caching = false
     @State private var updatingEpisodes = false
     @State private var refreshing = false
     @State private var headerFade = HeaderFade()
     @State private var deletion: LibraryDeletionPlan?
-    @State private var authorizingDeletion = false
 
     init(entry: LibraryEntry) {
         self.entry = entry
@@ -201,20 +199,18 @@ struct MediaDetailView: View {
                     if entry.isSeries, app.episodeUpdates.isConfigured {
                         Button("追加剧集", systemImage: "plus.circle") { updatingEpisodes = true }
                     }
-                    Button("公开与分享", systemImage: "square.and.arrow.up") { sharingFile = selected.driveFile }.disabled(selected.driveFile == nil)
                     Button("提前缓存", systemImage: "arrow.down.circle") { caching = true }.disabled(selected.driveFile == nil)
                     Button("纠正匹配", systemImage: "magnifyingglass") { matching = true }
                     Button(refreshing ? "正在重新刮削…" : "重新刮削", systemImage: "arrow.clockwise") { refreshMetadata() }.disabled(metadata == nil || refreshing)
                     Button("文件信息", systemImage: "info.circle") { fileInfo = true }
                     Divider()
-                    Button(entry.isSeries ? "删除整部剧" : "删除", systemImage: "trash", role: .destructive) { prepareDeletion() }
-                        .disabled(authorizingDeletion)
+                    Button(entry.isSeries ? "从影视库移除整部剧" : "从影视库移除", systemImage: "minus.circle", role: .destructive) { prepareDeletion() }
                 } label: { Image(systemName: "ellipsis").font(.headline).foregroundStyle(.white).frame(width: 36, height: 36).background(.black.opacity(0.35), in: Circle()) }.accessibilityLabel("影片更多操作")
             }
           }
         }
         .confirmationDialog(deletionTitle, isPresented: Binding(get: { deletion != nil }, set: { if !$0 { deletion = nil } }), titleVisibility: .visible) {
-            if let deletion { Button("删除", role: .destructive) { delete(deletion) } }
+            if let deletion { Button("移除", role: .destructive) { delete(deletion) } }
         } message: { Text(deletionMessage) }
         .sheet(isPresented: $matching) { MetadataMatchView(files: entry.files) }
         .sheet(isPresented: $fileInfo) { FileInfoView(file: selected) }
@@ -238,7 +234,6 @@ struct MediaDetailView: View {
                 downloads: app.cloudDownloads
             )
         }
-        .sheet(item: $sharingFile) { VideoSharingView(file: $0) }
         .sheet(isPresented: $caching) {
             OfflineCacheView(
                 files: entry.files,
@@ -256,11 +251,6 @@ struct MediaDetailView: View {
         }
         return becomingWatched
     }
-    static func shouldDismissAfterDeletion(entryFiles: [IndexedFile], removed: [IndexedFile]) -> Bool {
-        guard !removed.isEmpty else { return false }
-        let removedKeys = Set(removed.map(\.key))
-        return entryFiles.allSatisfy { $0.missing || removedKeys.contains($0.key) }
-    }
     static func matchingSubtitles(for videos: [IndexedFile], in allFiles: [IndexedFile], accountID: String) -> [IndexedFile] {
         let activeVideos = videos.filter { $0.accountID == accountID && !$0.missing }
         return allFiles.filter { subtitle in
@@ -274,31 +264,16 @@ struct MediaDetailView: View {
             }
         }
     }
-    private var deletionTitle: String { "删除「\(title)」？" }
+    private var deletionTitle: String { "从影视库移除「\(title)」？" }
     private var deletionMessage: String { deletion?.summary ?? "" }
     private func prepareDeletion() {
-        guard !authorizingDeletion else { return }
         let hashes = entry.isSeries ? app.episodeUpdates.submittedHashes(seriesID: EpisodeUpdateModel.seriesID(for: entry), account: selected.accountID) : []
         deletion = LibraryDeletionPlan(entry: entry, allFiles: allFiles, downloads: app.cloudDownloads, submittedHashes: hashes)
     }
     private func delete(_ plan: LibraryDeletionPlan) {
         deletion = nil
-        if app.isDemo || app.auth.canManageSharing {
-            app.deleteOptimistically(plan, context: context)
-            dismiss()
-            return
-        }
-        authorizingDeletion = true
-        Task {
-            defer { authorizingDeletion = false }
-            do {
-                try await app.auth.enableDriveDeletion(account: plan.account)
-                guard !Task.isCancelled else { return }
-                app.deleteOptimistically(plan, context: context)
-                dismiss()
-            } catch is CancellationError {
-            } catch { app.report(error) }
-        }
+        app.removeFromLibrary(plan, context: context)
+        dismiss()
     }
     private var playTitle: String {
         let episode = selected.isEpisode ? "第 \(selected.season ?? 1) 季第 \(selected.episode ?? 1) 集 · " : ""

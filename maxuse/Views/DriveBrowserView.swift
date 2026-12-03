@@ -17,7 +17,6 @@ struct DriveBrowserView: View {
     @State private var error: String?
     @State private var generation = UUID()
     @State private var requestTask: Task<Void, Never>?
-    @State private var sharingFile: DriveFile?
     private var visible: [DriveFile] { files.filter { !videoOnly || $0.isFolder || $0.isVideo } }
     var body: some View {
         Group {
@@ -47,13 +46,7 @@ struct DriveBrowserView: View {
                                     DriveBrowserView(folder: Folder(id: file.id, name: file.name), parentNames: parentNames + [folder.name])
                                 } label: { fileRow(file) }
                             } else {
-                                HStack {
-                                    Button { open(file) } label: { fileRow(file) }.disabled(!file.isVideo)
-                                    if file.isVideo {
-                                        Button { sharingFile = file } label: { Image(systemName: "square.and.arrow.up") }
-                                            .buttonStyle(.borderless).accessibilityLabel("公开与分享 \(file.name)")
-                                    }
-                                }
+                                Button { open(file) } label: { fileRow(file) }.disabled(!file.isVideo)
                             }
                         }
                         if loading { ProgressView().frame(maxWidth: .infinity) }
@@ -74,7 +67,6 @@ struct DriveBrowserView: View {
                 .accessibilityLabel("打开分享的视频")
             Button { refresh() } label: { Image(systemName: "arrow.clockwise") }.disabled(loading || app.auth.accountID == nil).accessibilityLabel("刷新文件列表")
         }
-        .sheet(item: $sharingFile) { VideoSharingView(file: $0) }
     }
     private var isAdded: Bool { roots.contains { $0.accountID == app.auth.accountID && $0.folderID == folder.id } }
     private func fileRow(_ file: DriveFile) -> some View {
